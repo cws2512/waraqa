@@ -9,6 +9,7 @@ import { TagsSection } from "../tags/TagsSection";
 import { TemplatesSection } from "../notes/TemplatePicker";
 import { colorHex, FONT_SIZES, FONTS, PALETTE_NAMES, PALETTE_SET_NAMES } from "../notes/colors";
 import { SymbolShortcutsSection } from "./SymbolShortcutsSection";
+import { HotkeyPresetSection } from "./HotkeyPresetSection";
 import { WrapSection } from "./WrapSection";
 import { ACCENT_NAMES, FORMAT_BAR, HOTKEY_ACTIONS, REMINDER_SOUNDS, saveDevice, savePrefs, useSettings, useT, type Prefs } from "./settings";
 
@@ -298,6 +299,8 @@ export function SettingsView() {
       <BackupSection />
 
       {/* Global hotkeys exist on Windows only. */}
+      {!isMobile && <HotkeyPresetSection />}
+
       {!isMobile && (
         <section className="space-y-3">
           <h2 className="font-semibold">{t("settings.hotkeys")}</h2>
@@ -322,7 +325,11 @@ export function SettingsView() {
                   const accelerator = e.key === "Backspace" ? "" : acceleratorFromEvent(e);
 
                   if (accelerator !== null) {
-                    void saveDevice({ hotkeys: { ...device.hotkeys, [action]: accelerator } });
+                    // A key set by hand: the preset buttons no longer describe these hotkeys.
+                    void saveDevice({
+                      hotkeys: { ...device.hotkeys, [action]: accelerator },
+                      hotkeyPreset: "custom",
+                    });
                   }
                 }}
                 className={`${field} w-44 text-center`}

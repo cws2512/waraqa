@@ -6,7 +6,7 @@ import * as desktop from "../../features/desktop/desktop";
 import { applyHotkeys } from "../../features/desktop/hotkeys";
 import { refreshTray, type TrayActions } from "../../features/desktop/tray";
 import { autoBackup } from "../../features/backup/backup";
-import { openPalette } from "../../features/search/Palette";
+import { openPalette, openRecentNotes } from "../../features/search/Palette";
 import { dueAt, listPending } from "../../features/reminders/reminders";
 import { loadSettings, useSettings } from "../../features/settings/settings";
 import { notifyRemote } from "../../features/sync/notify";
@@ -33,6 +33,10 @@ const actions: TrayActions = {
   quickCapture: desktop.captureClipboard,
   showAll: desktop.showAll,
   hideAll: desktop.hideAll,
+  showOpenWindows: desktop.showOpenNotes,
+  rollUpWindows: desktop.rollUpAll,
+  expandWindows: desktop.expandAll,
+  toggleOnTopWindows: desktop.toggleAlwaysOnTopAll,
   bringToFront: desktop.bringToFront,
   cascade: desktop.cascade,
   showGroup: desktop.showGroup,
@@ -94,11 +98,19 @@ function applyDeviceHotkeys() {
     nextNote: desktop.focusNextNote,
     manager: actions.manager,
     search: findNote,
+    recentNotes,
   });
 }
 
 function findNote() {
   openPalette();
+
+  return showManager();
+}
+
+/** Recent notes (Ctrl+Alt+O, SMemo's key): the finder on the recently edited notes, in the manager. */
+function recentNotes() {
+  openRecentNotes();
 
   return showManager();
 }

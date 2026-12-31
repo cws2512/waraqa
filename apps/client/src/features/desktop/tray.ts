@@ -12,6 +12,11 @@ export type TrayActions = {
   quickCapture: () => unknown;
   showAll: () => unknown;
   hideAll: () => unknown;
+  /** Batch commands for the note windows open right now (never open a closed note). */
+  showOpenWindows: () => unknown;
+  rollUpWindows: () => unknown;
+  expandWindows: () => unknown;
+  toggleOnTopWindows: () => unknown;
   bringToFront: () => unknown;
   cascade: () => unknown;
   showGroup: (id: string | null) => unknown;
@@ -64,6 +69,19 @@ export async function refreshTray(actions: TrayActions) {
       await item(t("tray.bringToFront"), "layers", actions.bringToFront),
       await item(t("tray.cascade"), "copy", actions.cascade),
       await Submenu.new({ text: t("tray.showGroup"), icon: await menuIcon("folder"), items: groupItems }),
+      // Working with the windows open now: hide/show for screen sharing, roll up/expand, always on top.
+      await Submenu.new({
+        text: t("tray.openWindows"),
+        icon: await menuIcon("grid"),
+        items: [
+          await item(t("tray.hideOpenAll"), "eyeOff", actions.hideAll),
+          await item(t("tray.showOpenAll"), "eye", actions.showOpenWindows),
+          await separator(),
+          await item(t("tray.rollUpAll"), "up", actions.rollUpWindows),
+          await item(t("tray.expandAll"), "down", actions.expandWindows),
+          await item(t("tray.toggleOnTopAll"), "pin", actions.toggleOnTopWindows),
+        ],
+      }),
       await separator(),
       await item(t("manager.title"), "grid", actions.manager),
       await item(t("tray.syncNow"), "sync", actions.syncNow),

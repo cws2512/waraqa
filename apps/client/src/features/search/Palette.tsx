@@ -6,9 +6,13 @@ import { previewLines } from "../notes/notes";
 import { saveDevice, useSettings, useT } from "../settings/settings";
 import { SEARCH_METHODS, searchWith, type SearchMethod } from "./methods";
 
-export const usePalette = create<{ open: boolean }>(() => ({ open: false }));
+/** `recent`: opened by the Recent notes hotkey, listing the last edited notes first. */
+export const usePalette = create<{ open: boolean; recent: boolean }>(() => ({ open: false, recent: false }));
 
-export const openPalette = () => usePalette.setState({ open: true });
+export const openPalette = () => usePalette.setState({ open: true, recent: false });
+
+/** The manager's recent notes view (Ctrl+Alt+O): last edited first until something is typed. */
+export const openRecentNotes = () => usePalette.setState({ open: true, recent: true });
 
 export const closePalette = () => usePalette.setState({ open: false });
 
@@ -24,6 +28,8 @@ export function Palette({ notes, onOpen }: { notes: Note[]; onOpen: (id: string)
 
   const open = usePalette((s) => s.open);
 
+  const recent = usePalette((s) => s.recent);
+
   const method = useSettings((s) => s.device.searchMethod);
 
   const dialog = useRef<HTMLDialogElement>(null);
@@ -38,12 +44,17 @@ export function Palette({ notes, onOpen }: { notes: Note[]; onOpen: (id: string)
   const results = useMemo(() => {
     const live = notes.filter((n) => n.trashed_at === null);
 
+    // Recent notes with nothing typed yet: the notes edited last are at the top.
+    if (recent && !deferred.trim()) {
+      return [...live].sort((a, b) => b.updated_at - a.updated_at).slice(0, MAX_RESULTS);
+    }
+
     const byId = new Map(live.map((n) => [n.id, n]));
 
     return searchWith(method, deferred, live)
       .slice(0, MAX_RESULTS)
       .flatMap((id) => byId.get(id) ?? []);
-  }, [notes, method, deferred]);
+  }, [notes, method, deferred, recent]);
 
   useEffect(() => {
     const d = dialog.current;
@@ -132,7 +143,9 @@ export function Palette({ notes, onOpen }: { notes: Note[]; onOpen: (id: string)
         </select>
       </div>
 
-      <p className="px-3 pt-2 text-xs text-gray-500">{t(`palette.hint.${method}`)}</p>
+      <p className="px-3 pt-2 text-xs text-gray-500">
+        {recent && !query.trim() ? t("palette.recentHint") : t(`palette.hint.${method}`)}
+      </p>
 
       <ul id="palette-results" role="listbox" className="max-h-[min(55vh,26rem)] overflow-auto p-1">
         {results.map((note, i) => (

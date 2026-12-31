@@ -85,16 +85,77 @@ const Hotkeys = z.object({
   manager: z.string().catch("Ctrl+Alt+M"),
   search: z.string().catch("Ctrl+Alt+K"),
   quickCapture: z.string().catch("Ctrl+Alt+V"),
+  recentNotes: z.string().catch("Ctrl+Alt+O"),
 });
 
 export type HotkeyAction = keyof z.infer<typeof Hotkeys>;
 
+/** Action → accelerator, for every action. */
+export type HotkeyMap = z.infer<typeof Hotkeys>;
+
 /** Every hotkey, in the order Settings lists them. */
 export const HOTKEY_ACTIONS = Hotkeys.keyof().options;
+
+/** Waraqa's own shortcuts: Ctrl+Alt+N/S/F/G/M/K/V, and O for Recent notes. */
+export const DEFAULT_HOTKEYS: HotkeyMap = Hotkeys.parse({});
+
+/** Which shortcut preset Settings applied last; "custom" once a key is changed by hand. */
+export const HOTKEY_PRESETS = ["custom", "waraqa", "smemo"] as const;
+
+export type HotkeyPreset = (typeof HOTKEY_PRESETS)[number];
+
+/**
+ * SMemo (에스메모) style: the PC shortcuts SMemo users know — Ctrl+Alt+N new note, Ctrl+Alt+Home
+ * show/hide all, Ctrl+Alt+F search, Ctrl+Alt+V clipboard capture, Ctrl+Alt+O recent notes,
+ * Ctrl+Alt+M sidebar (manager). Ctrl+Alt+T for "bring all to front" is Waraqa's stand-in:
+ * SMemo gives Ctrl+Alt+F to search, which is that action's Waraqa default.
+ */
+export const SMEMO_HOTKEYS: HotkeyMap = {
+  newNote: "Ctrl+Alt+N",
+  toggleAll: "Ctrl+Alt+Home",
+  bringToFront: "Ctrl+Alt+T",
+  nextNote: "Ctrl+Alt+G",
+  manager: "Ctrl+Alt+M",
+  search: "Ctrl+Alt+F",
+  quickCapture: "Ctrl+Alt+V",
+  recentNotes: "Ctrl+Alt+O",
+};
+
+/** Two hotkey maps are the same when every action has the same accelerator. */
+export function sameHotkeys(a: HotkeyMap, b: HotkeyMap): boolean {
+  return HOTKEY_ACTIONS.every((action) => a[action] === b[action]);
+}
+
+/**
+ * The hotkeys a preset sets, starting from the current ones. Waraqa defaults replace them all.
+ * The SMemo style has no shortcut for "bring all to front" or "next note": a key the user chose
+ * for those is kept as it is (a key another action of the preset uses is not).
+ */
+export function presetHotkeys(preset: Exclude<HotkeyPreset, "custom">, current: HotkeyMap): HotkeyMap {
+  if (preset === "waraqa") {
+    return { ...DEFAULT_HOTKEYS };
+  }
+
+  const next: HotkeyMap = { ...SMEMO_HOTKEYS };
+
+  for (const action of ["bringToFront", "nextNote"] as const) {
+    const mine = current[action];
+
+    if (mine && mine !== DEFAULT_HOTKEYS[action] && !Object.values(SMEMO_HOTKEYS).includes(mine)) {
+      next[action] = mine;
+    }
+  }
+
+  return next;
+}
 
 /** Device-local, never synced. */
 export const DeviceSettings = z.object({
   hotkeys: Hotkeys.catch(() => Hotkeys.parse({})),
+  /** Which shortcut preset was applied last; "custom" after a key is changed by hand. */
+  hotkeyPreset: z.enum(HOTKEY_PRESETS).catch("custom"),
+  /** The hotkeys from before a preset was applied ("Restore previous settings"); null when there are none. */
+  hotkeyBackup: Hotkeys.nullable().catch(null),
   /** Group shown on the desktop; null = all notes. */
   visibleGroup: z.string().nullable().catch(null),
   fadeUnfocused: z.boolean().catch(false),

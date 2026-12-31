@@ -87,6 +87,25 @@ export function colorHex(color: string, dark = false, palette: PaletteSet = "sta
   return isPaletteName(color) ? (dark ? DARK_PALETTE : PALETTE_SETS[palette])[color] : color;
 }
 
+/** A hex color `amount` (0–1) of the way to black; anything else comes back as it is. */
+export function darken(hex: string, amount: number): string {
+  const match = /^#([0-9a-f]{6})$/i.exec(hex);
+
+  if (!match) {
+    return hex;
+  }
+
+  const n = parseInt(match[1], 16);
+
+  const parts = [16, 8, 0].map((shift) =>
+    Math.round(((n >> shift) & 0xff) * (1 - amount))
+      .toString(16)
+      .padStart(2, "0"),
+  );
+
+  return `#${parts.join("")}`;
+}
+
 const DARK = "#1f1f1f";
 
 const LIGHT = "#ffffff";

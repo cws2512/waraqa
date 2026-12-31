@@ -17,10 +17,14 @@ pub struct Geometry {
 }
 
 /// Title bar height in logical px; must match TITLE_H in src/app/note/NoteWindow.tsx.
-const TITLE_H: f64 = 32.0;
+const TITLE_H: f64 = 26.0;
 
 /// A rolled-up note's width in logical px; must match ROLLUP_W in src/app/note/NoteWindow.tsx.
 const ROLLUP_W: f64 = 260.0;
+
+/// A rolled-up window's height in logical px: the title bar plus the note's 1px border top and
+/// bottom; must match ROLLUP_H in NoteWindow.tsx.
+const ROLLUP_H: f64 = TITLE_H + 2.0;
 
 /// Transparent margin (logical px) around the note for its drop shadow; must match SHADOW in
 /// NoteWindow.tsx. Saved geometry is the note itself, so the window is this much bigger all round.
@@ -149,7 +153,7 @@ pub async fn open_note(
                 } else {
                     PhysicalSize::new(
                         (ROLLUP_W * scale).round() as u32 + 2 * margin,
-                        (TITLE_H * scale).round() as u32 + 2 * margin,
+                        (ROLLUP_H * scale).round() as u32 + 2 * margin,
                     )
                 })
                 .map_err(|e| e.to_string())?;
@@ -200,6 +204,15 @@ pub fn hide_notes(app: AppHandle, except: Option<String>) {
         if keep.as_deref() != Some(window.label()) {
             let _ = window.hide();
         }
+    }
+}
+
+/// "Show all open notes": shows the note windows that are hidden (after Hide all) without opening
+/// any note that has no window, and without touching the saved state of any note.
+#[tauri::command]
+pub fn show_notes(app: AppHandle) {
+    for window in note_windows(&app) {
+        let _ = window.show();
     }
 }
 

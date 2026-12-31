@@ -16,6 +16,7 @@ import { Toolbar } from "../../editor/Toolbar";
 import { useNoteEditor } from "../../editor/useNoteEditor";
 import {
   archiveNote,
+  BatchAction,
   FIT,
   Fit,
   hideOthers,
@@ -29,10 +30,11 @@ import {
   searchWeb,
   spellSuggest,
   trashNote,
+  WINDOW_BATCH,
 } from "../../features/desktop/desktop";
 import { acceleratorFromEvent } from "../../features/desktop/hotkeys";
 import { getWindow, setWindow } from "../../features/desktop/noteWindows";
-import { colorHex, FONT_SIZES, FONTS, PALETTE_NAMES, PAPERS, paperStyle, readableTextColor } from "../../features/notes/colors";
+import { colorHex, darken, FONT_SIZES, FONTS, PALETTE_NAMES, PAPERS, paperStyle, readableTextColor } from "../../features/notes/colors";
 import { sinkChecked, taskProgress, uncheckAll, type DocNode } from "../../features/notes/checklist";
 import { textToFill } from "../../features/notes/fill";
 import { copyMarkdown, exportNote, sendNote } from "../../features/notes/markdown";
@@ -51,6 +53,7 @@ import { ConflictBanner } from "../../features/sync/ConflictBanner";
 import { CheckMenuItem, IconMenuItem, Menu, MenuItem as NativeMenuItem, PredefinedMenuItem, Submenu } from "@tauri-apps/api/menu";
 import type { MenuItem } from "../../lib/ContextMenu";
 import { onChange } from "../../lib/events";
+import { formatEdited } from "../../lib/format";
 import { Icon, type IconName } from "../../lib/Icon";
 import { menuIcon } from "../../lib/menuIcon";
 import { NoteMenu } from "./NoteMenu";
@@ -62,47 +65,18 @@ type MenuEntry = Command | { label: string; icon: IconName; items: Command[] };
 type Command = MenuItem & { checked?: boolean };
 
 /** Title bar height in logical px; must match TITLE_H in src-tauri/src/windows.rs. */
-const TITLE_H = 32;
+const TITLE_H = 26;
 
 /** A rolled-up note's width in logical px; must match ROLLUP_W in src-tauri/src/windows.rs. */
 const ROLLUP_W = 260;
+
+/** A rolled-up window's height: the title bar plus the note's 1px border top and bottom; must match ROLLUP_H in windows.rs. */
+const ROLLUP_H = TITLE_H + 2;
 
 /** The writing area's paper: white in light mode, dark gray in dark mode. The title bar keeps the note's color. */
 const PAPER_LIGHT = "#ffffff";
 
 const PAPER_DARK = "#2c2c2e";
-
-/** A hex color `amount` (0–1) of the way to black; anything else comes back as it is. */
-function darken(hex: string, amount: number): string {
-  const match = /^#([0-9a-f]{6})$/i.exec(hex);
-
-  if (!match) {
-    return hex;
-  }
-
-  const n = parseInt(match[1], 16);
-
-  const parts = [16, 8, 0].map((shift) =>
-    Math.round(((n >> shift) & 0xff) * (1 - amount))
-      .toString(16)
-      .padStart(2, "0"),
-  );
-
-  return `#${parts.join("")}`;
-}
-
-/** `YYYY-MM-DD HH:MM` in local time. */
-function formatEdited(at: number): string {
-  const date = new Date(at);
-
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
-  const pad = (n: number) => String(n).padStart(2, "0");
-
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
 
 /** Insert symbol ▸ in the text menu; Windows' own emoji panel (Win+.) has the rest. */
 const SYMBOLS = ["✓", "✗", "•", "→", "←", "★", "♥", "⚠", "☐", "☑", "😀", "👍", "🙏", "🎉", "📌", "📅", "⏰", "💡", "🔥", "✅"];
@@ -210,6 +184,9 @@ function NoteView({ note }: { note: Note }) {
 
   const [onTop, setOnTop] = useState(false);
 
+  // The same value as `onTop`, for the tray's batch command (its listener is set up once on mount).
+  const onTopNow = useRef(false);
+
   const [opacity, setOpacity] = useState(1);
 
   const [focused, setFocused] = useState(document.hasFocus());
@@ -287,6 +264,29 @@ function NoteView({ note }: { note: Note }) {
       }),
       listen("reminder:due", loadReminder),
       onChange((c) => c.type === "reminder" && loadReminder()),
+      // Tray → Open note windows: a batch command for the note windows open right now.
+      listen(WINDOW_BATCH, (e) => {
+        const batch = BatchAction.safeParse(e.payload);
+
+        if (!batch.success) {
+          return;
+        }
+
+        const command = batch.data;
+
+        if (command.action === "rollUp") {
+          // A minimized dot stays a dot; every other open note rolls up to its title bar.
+          if (!minimized.current && !rolled.current) {
+            void setRolled(true);
+          }
+        } else if (command.action === "expand") {
+          if (rolled.current) {
+            void setRolled(false);
+          }
+        } else {
+          void setAlwaysOnTop(command.value);
+        }
+      }),
     ]);
 
     loadReminder();
@@ -295,6 +295,8 @@ function NoteView({ note }: { note: Note }) {
       if (!row) {
         return;
       }
+
+      onTopNow.current = row.always_on_top;
 
       setOnTop(row.always_on_top);
 
@@ -345,7 +347,7 @@ function NoteView({ note }: { note: Note }) {
 
       await win.setSize(new LogicalSize(DOT + 2 * SHADOW, DOT + 2 * SHADOW));
     } else if (rolled.current) {
-      await win.setSize(new LogicalSize(ROLLUP_W + 2 * SHADOW, TITLE_H + 2 * SHADOW));
+      await win.setSize(new LogicalSize(ROLLUP_W + 2 * SHADOW, ROLLUP_H + 2 * SHADOW));
     } else {
       // Resizable first: setSize is unreliable on a non-resizable window.
       await win.setResizable(true);
@@ -377,13 +379,18 @@ function NoteView({ note }: { note: Note }) {
 
       rolled.current = true;
 
+      // Keep the expanded size in the row too: a restart rolled up (windows.rs) or "Expand all" comes back to it.
+      const m = await margin();
+
+      await setWindow(id, { width: size.width - 2 * m, height: size.height - 2 * m });
+
       // The 160×120 minimum would block collapsing to the title bar, so drop it while rolled.
       await win.setMinSize(null);
 
       await win.setResizable(false);
 
       // Every rolled-up note has the same width, whatever its expanded size was.
-      await win.setSize(new LogicalSize(ROLLUP_W + 2 * SHADOW, TITLE_H + 2 * SHADOW));
+      await win.setSize(new LogicalSize(ROLLUP_W + 2 * SHADOW, ROLLUP_H + 2 * SHADOW));
     } else {
       // Resizable first: setSize is unreliable on a non-resizable window.
       await win.setResizable(true);
@@ -402,14 +409,23 @@ function NoteView({ note }: { note: Note }) {
     await setWindow(id, { rolled_up: next });
   }
 
-  async function toggleOnTop() {
-    const next = !onTop;
+  /** Sets always-on-top on this window (the pin button and the tray's "always on top for all"). */
+  async function setAlwaysOnTop(next: boolean) {
+    if (next === onTopNow.current) {
+      return;
+    }
 
     await win.setAlwaysOnTop(next);
+
+    onTopNow.current = next;
 
     setOnTop(next);
 
     await setWindow(id, { always_on_top: next });
+  }
+
+  async function toggleOnTop() {
+    await setAlwaysOnTop(!onTopNow.current);
   }
 
   function changeOpacity(value: number) {
@@ -1205,7 +1221,7 @@ function NoteView({ note }: { note: Note }) {
           {/* Hidden, not removed, so the empty bar still drags the note; a rolled-up note keeps it. */}
           <span
             dir="auto"
-            className={`flex-1 truncate px-1 text-sm font-medium ${showTitle || isRolled ? "" : "invisible group-hover:visible"}`}
+            className={`flex-1 truncate px-1 text-xs font-normal ${showTitle || isRolled ? "" : "invisible group-hover:visible"}`}
           >
             {note.title || t("note.untitled")}
           </span>

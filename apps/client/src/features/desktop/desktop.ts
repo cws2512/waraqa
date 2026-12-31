@@ -105,6 +105,53 @@ export function hideAll() {
   return invoke("hide_notes");
 }
 
+/** "Show all" for the windows open right now: shows the hidden ones again, never opens a closed note. */
+export function showOpenNotes() {
+  return invoke("show_notes");
+}
+
+/** The event a note window gets from the tray's batch commands for the open windows (NoteWindow.tsx). */
+export const WINDOW_BATCH = "note:batch";
+
+export const BatchAction = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("rollUp") }),
+  z.object({ action: z.literal("expand") }),
+  z.object({ action: z.literal("alwaysOnTop"), value: z.boolean() }),
+]);
+
+export type BatchAction = z.infer<typeof BatchAction>;
+
+/** Rolls up every note window open right now; each keeps its expanded size for expanding again. */
+export function rollUpAll() {
+  return emit(WINDOW_BATCH, { action: "rollUp" } satisfies BatchAction);
+}
+
+/** Expands every rolled-up note window open right now back to its own size. */
+export function expandAll() {
+  return emit(WINDOW_BATCH, { action: "expand" } satisfies BatchAction);
+}
+
+/**
+ * Turns always-on-top on for every open note window when any of them is off, otherwise off for all.
+ * Window state only: the notes themselves (and sync) are not touched.
+ */
+export async function toggleAlwaysOnTopAll() {
+  const rows = await select(
+    WindowRow,
+    `SELECT w.* FROM notes n JOIN note_windows w ON w.note_id = n.id
+     WHERE w.visible = 1 AND n.trashed_at IS NULL AND n.archived_at IS NULL AND ($1 IS NULL OR n.group_id = $1)`,
+    [visibleGroup()],
+  );
+
+  if (rows.length === 0) {
+    return;
+  }
+
+  const value = !rows.every((r) => r.always_on_top);
+
+  await emit(WINDOW_BATCH, { action: "alwaysOnTop", value } satisfies BatchAction);
+}
+
 /** Hides every note on the desktop except this one. */
 /** Note menu → Locate in Notes Manager: the manager shows the note's card (app/manager/controller.ts). */
 export function locateNote(id: string) {

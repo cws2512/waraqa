@@ -10,7 +10,7 @@ import { Toolbar } from "../../editor/Toolbar";
 import { useImageFile } from "../../editor/image";
 import { useNoteEditor } from "../../editor/useNoteEditor";
 import { createGroup, type Group } from "../../features/groups/groups";
-import { colorHex, paperStyle, readableTextColor } from "../../features/notes/colors";
+import { colorHex, darken, paperStyle, readableTextColor } from "../../features/notes/colors";
 import {
   createNote,
   fromImage,
@@ -48,6 +48,7 @@ import type { Tag } from "../../features/tags/tags";
 import { ConfirmButton } from "../../lib/ConfirmButton";
 import { onChange } from "../../lib/events";
 import { Empty } from "../../lib/Empty";
+import { formatEdited } from "../../lib/format";
 import { Icon, type IconName } from "../../lib/Icon";
 import { textToFill } from "../../features/notes/fill";
 import { FillDialog } from "../../features/notes/FillForm";
@@ -70,6 +71,11 @@ const cardActions = (open: (id: string) => void): CardActions => ({
 });
 
 const iconButton = "flex size-12 shrink-0 items-center justify-center rounded-full active:bg-black/10";
+
+/** The note's paper, as on the desktop note: white in light mode, dark gray in dark mode. Its color stays on the title bar and the list card's stripe. */
+const PAPER_LIGHT = "#ffffff";
+
+const PAPER_DARK = "#2c2c2e";
 
 /**
  * While anything is open (a note, the drawer, trash or settings), Android's back button closes the top
@@ -957,7 +963,12 @@ function Cards({
     <>
       <ul className="columns-2 gap-3 pb-20 sm:columns-3 lg:columns-4">
         {notes.map((note) => {
-          const background = colorHex(note.color, dark, palette);
+          // The card is plain paper like the note body; the note's color is a stripe on its left.
+          const stripe = colorHex(note.color, dark, palette);
+
+          const paper = dark ? PAPER_DARK : PAPER_LIGHT;
+
+          const ink = note.text_color ?? readableTextColor(paper);
 
           const isSelected = selected?.has(note.id) === true;
 
@@ -974,9 +985,10 @@ function Cards({
               }}
               className={`relative mb-3 break-inside-avoid overflow-hidden rounded-xl shadow-sm select-none ${isSelected ? "ring-3 ring-accent" : "ring-1 ring-black/10"}`}
               style={{
-                backgroundColor: background,
-                color: note.text_color ?? readableTextColor(background),
-                ...paperStyle(note.paper, note.text_color ?? readableTextColor(background)),
+                backgroundColor: paper,
+                color: ink,
+                borderLeft: `5px solid ${stripe}`,
+                ...paperStyle(note.paper, ink),
               }}
             >
               <button
@@ -1129,14 +1141,23 @@ function MobileEditor(props: { note: Note; onClose: () => void; onOpenNote: (id:
     };
   }, [note.id]);
 
-  const background = colorHex(note.color, dark, palette);
+  // Like the desktop note: the note's color stays on the title bar, the writing area is plain paper.
+  const titleColor = darken(colorHex(note.color, dark, palette), 0.15);
+
+  const bodyColor = dark ? PAPER_DARK : PAPER_LIGHT;
+
+  const titleTextColor = readableTextColor(titleColor);
+
+  const textColor = note.text_color ?? readableTextColor(bodyColor);
+
+  const lastEdited = formatEdited(note.updated_at);
 
   return (
-    <div
-      className="flex h-full flex-col"
-      style={{ backgroundColor: background, color: note.text_color ?? readableTextColor(background) }}
-    >
-      <header className="flex shrink-0 items-center gap-1 bg-black/10 px-1 py-1">
+    <div className="flex h-full flex-col" style={{ backgroundColor: bodyColor, color: textColor }}>
+      <header
+        className="flex shrink-0 items-center gap-1 px-1 py-1"
+        style={{ backgroundColor: titleColor, color: titleTextColor }}
+      >
         <button
           type="button"
           className={iconButton}
@@ -1230,15 +1251,28 @@ function MobileEditor(props: { note: Note; onClose: () => void; onOpenNote: (id:
       )}
 
       {/* Kept mounted (just hidden) while the menu is open, so menu commands still reach the editor. */}
-      <EditorContent
-        editor={editor}
-        className={`min-h-0 flex-1 overflow-auto px-4 py-3 ${menuOpen ? "hidden" : ""}`}
-        style={{
-          fontFamily: `"${note.font_family}", "Segoe UI", sans-serif`,
-          fontSize: note.font_size + 2,
-          ...paperStyle(note.paper, note.text_color ?? readableTextColor(background)),
-        }}
-      />
+      {/* The page padding (index.css, html.mobile #root) already keeps content clear of the system bars. */}
+      <div className={`relative flex min-h-0 flex-1 flex-col ${menuOpen ? "hidden" : ""}`}>
+        <EditorContent
+          editor={editor}
+          className="min-h-0 flex-1 overflow-auto px-4 pt-3 pb-7"
+          style={{
+            fontFamily: `"${note.font_family}", "Segoe UI", sans-serif`,
+            fontSize: note.font_size + 2,
+            ...paperStyle(note.paper, textColor),
+          }}
+        />
+
+        {/* Last edited time, faint at the bottom-right of the editor (just above the toolbar). */}
+        {lastEdited && (
+          <div
+            title={t("note.lastEdited", { time: lastEdited })}
+            className="pointer-events-none absolute end-4 bottom-1.5 text-[11px] leading-none tabular-nums opacity-55 select-none"
+          >
+            {lastEdited}
+          </div>
+        )}
+      </div>
 
       {editor && !menuOpen && note.locked !== 1 && (
         <div className="shrink-0 border-t border-black/10 px-2 py-1">

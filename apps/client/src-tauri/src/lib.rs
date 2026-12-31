@@ -93,6 +93,8 @@ pub fn run() {
             #[cfg(desktop)]
             windows::hide_notes,
             #[cfg(desktop)]
+            windows::show_notes,
+            #[cfg(desktop)]
             windows::search_web,
             #[cfg(desktop)]
             windows::share_to,
