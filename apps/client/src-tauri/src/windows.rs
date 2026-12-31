@@ -19,6 +19,9 @@ pub struct Geometry {
 /// Title bar height in logical px; must match TITLE_H in src/app/note/NoteWindow.tsx.
 const TITLE_H: f64 = 32.0;
 
+/// A rolled-up note's width in logical px; must match ROLLUP_W in src/app/note/NoteWindow.tsx.
+const ROLLUP_W: f64 = 260.0;
+
 /// Transparent margin (logical px) around the note for its drop shadow; must match SHADOW in
 /// NoteWindow.tsx. Saved geometry is the note itself, so the window is this much bigger all round.
 pub const SHADOW: f64 = 8.0;
@@ -145,7 +148,7 @@ pub async fn open_note(
                     PhysicalSize::new(dot, dot)
                 } else {
                     PhysicalSize::new(
-                        g.width + 2 * margin,
+                        (ROLLUP_W * scale).round() as u32 + 2 * margin,
                         (TITLE_H * scale).round() as u32 + 2 * margin,
                     )
                 })

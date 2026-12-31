@@ -8,6 +8,7 @@ import { SyncSection } from "../sync/SyncSection";
 import { TagsSection } from "../tags/TagsSection";
 import { TemplatesSection } from "../notes/TemplatePicker";
 import { colorHex, FONT_SIZES, FONTS, PALETTE_NAMES, PALETTE_SET_NAMES } from "../notes/colors";
+import { SymbolShortcutsSection } from "./SymbolShortcutsSection";
 import { WrapSection } from "./WrapSection";
 import { ACCENT_NAMES, FORMAT_BAR, HOTKEY_ACTIONS, REMINDER_SOUNDS, saveDevice, savePrefs, useSettings, useT, type Prefs } from "./settings";
 
@@ -54,12 +55,14 @@ export function SettingsView() {
 
           <select
             value={prefs.language}
-            onChange={(e) => void savePrefs({ language: e.target.value as "en" | "ar" })}
+            onChange={(e) => void savePrefs({ language: e.target.value as Prefs["language"] })}
             className={field}
           >
             <option value="en">English</option>
 
             <option value="ar">العربية</option>
+
+            <option value="ko">한국어</option>
           </select>
         </label>
 
@@ -175,6 +178,8 @@ export function SettingsView() {
       </section>
 
       <WrapSection />
+
+      <SymbolShortcutsSection />
 
       {/* Autostart and fading apply to desktop notes. */}
       {!isMobile && (

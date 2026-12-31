@@ -17,6 +17,7 @@ import { NestedChecks } from "./nestedChecks";
 import { NoteLink, noteIdOf, type NoteLinkHandlers } from "./noteLink";
 import { MultiCursor } from "./multiCursor";
 import { IgnoredWords } from "./spelling";
+import { SymbolShortcuts } from "./symbolShortcuts";
 import { TableKeys } from "./tableKeys";
 import { VscodeKeys } from "./vscodeKeys";
 import { WrapSelection } from "./wrapSelection";
@@ -28,6 +29,7 @@ export function noteExtensions(
   links?: NoteLinkHandlers,
   text?: (key: Key) => string,
   wrapPairs?: () => string[],
+  symbolShortcuts?: () => { key: string; text: string }[],
 ) {
   return [
     // shortcut: links aren't opened on click (the webview would navigate away); opening them in the browser needs the opener plugin.
@@ -56,6 +58,7 @@ export function noteExtensions(
     TableKeys,
     MultiCursor,
     WrapSelection.configure(wrapPairs && { pairs: wrapPairs }),
+    SymbolShortcuts.configure(symbolShortcuts && { shortcuts: symbolShortcuts }),
     FindHighlight,
     IgnoredWords,
     ListDirection,

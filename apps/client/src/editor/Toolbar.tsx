@@ -217,7 +217,7 @@ export function Toolbar({
         <input
           type="color"
           aria-label={t("note.textColor")}
-          value={note.text_color ?? readableTextColor(colorHex(note.color, dark, palette))}
+          value={note.text_color ?? readableTextColor(dark ? "#2c2c2e" : "#ffffff")}
           onChange={(e) => set({ text_color: e.target.value })}
           className={`cursor-pointer ${isMobile ? "h-10 w-12" : "h-5 w-7"}`}
         />
@@ -327,26 +327,24 @@ export function Toolbar({
         ))}
       </select>
 
-      {/* Windows has this in the right-click text menu; a phone has no such menu. */}
-      {isMobile && (
-        <select
-          title={t("fmt.lineHeight")}
-          aria-label={t("fmt.lineHeight")}
-          value={active.lineHeight}
-          onChange={(e) =>
-            chain()
-              .command(({ tr }) => applyBlockStyle(tr, { lineHeight: e.target.value }))
-              .run()
-          }
-          className={select}
-        >
-          {LINE_HEIGHTS.map((h) => (
-            <option key={h} value={h}>
-              {h === DEFAULT_LINE_HEIGHT ? t("fmt.lineHeight.default", { value: h }) : h}
-            </option>
-          ))}
-        </select>
-      )}
+      {/* Also in the right-click text menu; shown here on every platform. */}
+      <select
+        title={t("fmt.lineHeight")}
+        aria-label={t("fmt.lineHeight")}
+        value={active.lineHeight}
+        onChange={(e) =>
+          chain()
+            .command(({ tr }) => applyBlockStyle(tr, { lineHeight: e.target.value }))
+            .run()
+        }
+        className={`${select} ${isMobile ? "max-w-24" : "max-w-20"}`}
+      >
+        {LINE_HEIGHTS.map((h) => (
+          <option key={h} value={h}>
+            {h === DEFAULT_LINE_HEIGHT ? t("fmt.lineHeight.default", { value: h }) : h}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }

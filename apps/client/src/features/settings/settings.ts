@@ -36,9 +36,20 @@ const Template = z.object({
 
 export type Template = z.infer<typeof Template>;
 
+/** Default keyboard shortcuts that insert a symbol at the cursor (editor/symbolShortcuts.ts). */
+export const DEFAULT_SYMBOL_SHORTCUTS: { key: string; text: string }[] = [
+  { key: "Ctrl+Enter", text: "□ " },
+  { key: "Ctrl+Shift+Enter", text: "☑ " },
+  { key: "Alt+ArrowRight", text: "→ " },
+  { key: "Alt+ArrowLeft", text: "← " },
+  { key: "Alt+.", text: "· " },
+  { key: "Alt+8", text: "※ " },
+  { key: "Alt+S", text: "★ " },
+];
+
 /** Synced preferences. */
 export const Prefs = z.object({
-  language: z.enum(["en", "ar"]).catch("en"),
+  language: z.enum(["en", "ar", "ko"]).catch("ko"),
   theme: z.enum(["system", "light", "dark"]).catch("system"),
   noteColor: z.string().catch("yellow"),
   noteFontFamily: z.string().catch("JetBrains Mono"),
@@ -55,6 +66,10 @@ export const Prefs = z.object({
   wrapPairs: z
     .array(z.string().refine((p) => [...p].length === 2))
     .catch(["''", '""', "``", "()", "[]", "{}", "<>"]),
+  /** Keyboard combos that insert a symbol while typing in a note; see editor/symbolShortcuts.ts. */
+  symbolShortcuts: z
+    .array(z.object({ key: z.string(), text: z.string() }))
+    .catch(() => DEFAULT_SYMBOL_SHORTCUTS.map((s) => ({ ...s }))),
   // shortcut: one synced field for the whole list, so templates added on two devices at the same
   // time keep only one device's list; give templates their own entity if that starts to matter.
   templates: z.array(Template).catch([]),

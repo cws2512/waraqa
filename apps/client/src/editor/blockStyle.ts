@@ -7,7 +7,7 @@ export const ALIGNS = ["start", "center", "end", "justify"] as const;
 export type Align = (typeof ALIGNS)[number];
 
 /** Line spacing choices; 1.5 is the editor's own line height, so it's stored as "no value". */
-export const LINE_HEIGHTS = ["1", "1.15", "1.5", "2"] as const;
+export const LINE_HEIGHTS = ["1", "1.15", "1.3", "1.5", "1.75", "2"] as const;
 
 export const DEFAULT_LINE_HEIGHT = "1.5";
 

@@ -20,6 +20,7 @@ import {
   Fit,
   hideOthers,
   locateNote,
+  newNote,
   openFill,
   openNote,
   openRename,
@@ -62,6 +63,46 @@ type Command = MenuItem & { checked?: boolean };
 
 /** Title bar height in logical px; must match TITLE_H in src-tauri/src/windows.rs. */
 const TITLE_H = 32;
+
+/** A rolled-up note's width in logical px; must match ROLLUP_W in src-tauri/src/windows.rs. */
+const ROLLUP_W = 260;
+
+/** The writing area's paper: white in light mode, dark gray in dark mode. The title bar keeps the note's color. */
+const PAPER_LIGHT = "#ffffff";
+
+const PAPER_DARK = "#2c2c2e";
+
+/** A hex color `amount` (0–1) of the way to black; anything else comes back as it is. */
+function darken(hex: string, amount: number): string {
+  const match = /^#([0-9a-f]{6})$/i.exec(hex);
+
+  if (!match) {
+    return hex;
+  }
+
+  const n = parseInt(match[1], 16);
+
+  const parts = [16, 8, 0].map((shift) =>
+    Math.round(((n >> shift) & 0xff) * (1 - amount))
+      .toString(16)
+      .padStart(2, "0"),
+  );
+
+  return `#${parts.join("")}`;
+}
+
+/** `YYYY-MM-DD HH:MM` in local time. */
+function formatEdited(at: number): string {
+  const date = new Date(at);
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 /** Insert symbol ▸ in the text menu; Windows' own emoji panel (Win+.) has the rest. */
 const SYMBOLS = ["✓", "✗", "•", "→", "←", "★", "♥", "⚠", "☐", "☑", "😀", "👍", "🙏", "🎉", "📌", "📅", "⏰", "💡", "🔥", "✅"];
@@ -304,9 +345,7 @@ function NoteView({ note }: { note: Note }) {
 
       await win.setSize(new LogicalSize(DOT + 2 * SHADOW, DOT + 2 * SHADOW));
     } else if (rolled.current) {
-      const width = expanded.current?.toLogical(await win.scaleFactor()).width ?? 260 + 2 * SHADOW;
-
-      await win.setSize(new LogicalSize(width, TITLE_H + 2 * SHADOW));
+      await win.setSize(new LogicalSize(ROLLUP_W + 2 * SHADOW, TITLE_H + 2 * SHADOW));
     } else {
       // Resizable first: setSize is unreliable on a non-resizable window.
       await win.setResizable(true);
@@ -343,7 +382,8 @@ function NoteView({ note }: { note: Note }) {
 
       await win.setResizable(false);
 
-      await win.setSize(new LogicalSize(size.toLogical(await win.scaleFactor()).width, TITLE_H + 2 * SHADOW));
+      // Every rolled-up note has the same width, whatever its expanded size was.
+      await win.setSize(new LogicalSize(ROLLUP_W + 2 * SHADOW, TITLE_H + 2 * SHADOW));
     } else {
       // Resizable first: setSize is unreliable on a non-resizable window.
       await win.setResizable(true);
@@ -1036,14 +1076,22 @@ function NoteView({ note }: { note: Note }) {
     })();
   };
 
-  const background = colorHex(previewColor ?? note.color, dark, palette);
+  // The note's own color stays on the title bar; the writing area is plain paper so text reads the same everywhere.
+  const bodyColor = dark ? PAPER_DARK : PAPER_LIGHT;
 
-  const textColor = note.text_color ?? readableTextColor(background);
+  const noteColor = colorHex(previewColor ?? note.color, dark, palette);
+
+  const titleColor = darken(noteColor, 0.15);
+
+  // The title bar's text and buttons stay readable on any note color.
+  const titleTextColor = readableTextColor(titleColor);
+
+  const textColor = note.text_color ?? readableTextColor(bodyColor);
 
   // Opacity is a background alpha (ADR 0001), so the text stays readable.
   const alpha = Math.round((fade && !focused ? opacity * 0.5 : opacity) * 100);
 
-  const titleColor = `color-mix(in srgb, ${background} 85%, black)`;
+  const lastEdited = formatEdited(note.updated_at);
 
   const iconButton = "flex size-6 shrink-0 items-center justify-center rounded hover:bg-black/15";
 
@@ -1086,8 +1134,8 @@ function NoteView({ note }: { note: Note }) {
           aria-label={note.title || t("note.untitled")}
           className="size-full cursor-default rounded-full"
           style={{
-            backgroundColor: background,
-            border: `1px solid color-mix(in srgb, ${textColor} 25%, transparent)`,
+            backgroundColor: noteColor,
+            border: `1px solid color-mix(in srgb, ${titleTextColor} 25%, transparent)`,
             boxShadow: "0 2px 6px rgb(0 0 0 / 30%), 0 0 1px rgb(0 0 0 / 20%)",
           }}
           onDoubleClick={() => void setMinimized(false)}
@@ -1108,7 +1156,7 @@ function NoteView({ note }: { note: Note }) {
       <div
         className={`flex h-full flex-col overflow-hidden print:h-auto print:overflow-visible print:border-0 print:shadow-none ${rounded ? "rounded-md" : ""}`}
         style={{
-          backgroundColor: `color-mix(in srgb, ${background} ${alpha}%, transparent)`,
+          backgroundColor: `color-mix(in srgb, ${bodyColor} ${alpha}%, transparent)`,
           color: textColor,
           // Keeps notes of the same color apart when they sit side by side.
           border: `1px solid color-mix(in srgb, ${textColor} 25%, transparent)`,
@@ -1120,7 +1168,11 @@ function NoteView({ note }: { note: Note }) {
       >
         <div
           className="flex shrink-0 cursor-default items-center gap-0.5 px-1 select-none print:hidden"
-          style={{ height: TITLE_H, backgroundColor: `color-mix(in srgb, ${titleColor} ${alpha}%, transparent)` }}
+          style={{
+            height: TITLE_H,
+            backgroundColor: `color-mix(in srgb, ${titleColor} ${alpha}%, transparent)`,
+            color: titleTextColor,
+          }}
           {...drag}
           onDoubleClick={(e) => {
             if (!(e.target as HTMLElement).closest("button")) {
@@ -1138,6 +1190,16 @@ function NoteView({ note }: { note: Note }) {
             onClick={openMenu}
           >
             <Icon name="menu" />
+          </button>
+
+          <button
+            type="button"
+            className={iconButton}
+            title={t("note.newNote")}
+            aria-label={t("note.newNote")}
+            onClick={() => void newNote()}
+          >
+            <Icon name="plus" />
           </button>
 
           {/* Hidden, not removed, so the empty bar still drags the note; a rolled-up note keeps it. */}
@@ -1251,12 +1313,21 @@ function NoteView({ note }: { note: Note }) {
               editor={editor}
               className={`flex-1 overflow-auto px-3 py-2 print:overflow-visible ${menuOpen ? "hidden" : ""}`}
               style={{
-                fontFamily: `"${note.font_family}", "Segoe UI", Tahoma, sans-serif`,
+                fontFamily: `"${note.font_family}", "Malgun Gothic", Pretendard, "Noto Sans KR", Dotum, "Segoe UI", Tahoma, sans-serif`,
                 fontSize: note.font_size,
                 ...paperStyle(note.paper, textColor),
               }}
               onContextMenu={openTextMenu}
             />
+
+            {lastEdited && (
+              <div
+                title={t("note.lastEdited", { time: lastEdited })}
+                className={`shrink-0 select-none px-3 pb-0.5 text-end text-[10px] leading-none tabular-nums opacity-40 print:hidden ${menuOpen ? "hidden" : ""}`}
+              >
+                {lastEdited}
+              </div>
+            )}
 
             {editor && showFormatBar && !menuOpen && !locked && (
               <Toolbar editor={editor} note={note} onPreview={setPreviewColor} />

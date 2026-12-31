@@ -123,6 +123,12 @@ export const FONTS = [
   "Comic Sans MS",
   "JetBrains Mono",
   "MesloLGM Nerd Font",
+  "Malgun Gothic",
+  "Dotum",
+  "Gulim",
+  "Batang",
+  "Pretendard",
+  "Noto Sans KR",
 ];
 
 export const FONT_SIZES = [11, 12, 13, 14, 16, 18, 20, 24, 28];

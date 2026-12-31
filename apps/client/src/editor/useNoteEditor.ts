@@ -73,8 +73,10 @@ export function useNoteEditor(note: Note, links: NoteLinkHandlers) {
     return prefs.wrapSelection ? prefs.wrapPairs : [];
   };
 
+  const symbolShortcuts = () => useSettings.getState().prefs.symbolShortcuts;
+
   const editor = useEditor({
-    extensions: noteExtensions(() => text("note.placeholder"), links, text, wrapPairs),
+    extensions: noteExtensions(() => text("note.placeholder"), links, text, wrapPairs, symbolShortcuts),
     content: parseContent(note.content),
     editable: note.locked !== 1,
     textDirection: "auto",
