@@ -1,0 +1,94 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/client/pnpm-lock.yaml
+
+      - uses: setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK & NDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-37" "build-tools;36.0.0" "ndk;28.2.13676358" "platform-tools" || sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "platform-tools"
+          NDK_VER=$(ls "$ANDROID_HOME/ndk" | sort -V | tail -n 1)
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VER" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/client/src-tauri
+
+      - name: Configure signing keystore (release if secret set, else debug)
+        id: sign
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$HOME/waraqa-upload.jks"
+            ALIAS="${KEYSTORE_ALIAS:-upload}"
+            cat > apps/client/src-tauri/gen/android/keystore.properties <<EOF
+          password=$KEYSTORE_PASS
+          keyAlias=$ALIAS
+          storeFile=$HOME/waraqa-upload.jks
+          EOF
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+            echo "=== RELEASE KEYSTORE SHA-1 ==="
+            keytool -list -v -keystore "$HOME/waraqa-upload.jks" -alias "$ALIAS" -storepass "$KEYSTORE_PASS" | grep "SHA1:" || true
+          else
+            mkdir -p "$HOME/.android"
+            if [ ! -f "$HOME/.android/debug.keystore" ]; then
+              keytool -genkey -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            fi
+            echo "mode=debug" >> "$GITHUB_OUTPUT"
+            echo "=== DEBUG KEYSTORE SHA-1 ==="
+            keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android | grep "SHA1:" || true
+          fi
+
+      - run: pnpm install --frozen-lockfile
+        working-directory: apps/client
+
+      - name: Build Android APK (aarch64)
+        working-directory: apps/client
+        env:
+          WARAQA_GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.WARAQA_GOOGLE_DESKTOP_CLIENT_ID }}
+          WARAQA_GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.WARAQA_GOOGLE_DESKTOP_CLIENT_SECRET }}
+          WARAQA_GOOGLE_ANDROID_CLIENT_ID: ${{ secrets.WARAQA_GOOGLE_ANDROID_CLIENT_ID }}
+        run: |
+          if [ "${{ steps.sign.outputs.mode }}" = "release" ]; then
+            pnpm tauri android build --apk --target aarch64
+          else
+            pnpm tauri android build --apk --target aarch64 --debug
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: apps/client/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
