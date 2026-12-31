@@ -27,8 +27,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
-
+      
       - name: Install Android SDK & NDK
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
