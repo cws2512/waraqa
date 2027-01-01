@@ -16,6 +16,9 @@ const isRename = label.startsWith("rename-");
 /** A note's Fill in and copy window (windows.rs open_fill). */
 const isFill = label.startsWith("fill-");
 
+/** Quick Inbox (windows.rs open_inbox). */
+const isInbox = label === "inbox";
+
 /** Android's background sync (SyncCheckWorker.kt): a page without a screen. */
 const isBackground = label === "background";
 
@@ -31,12 +34,14 @@ const RenameWindow = lazy(() => import("./app/note/RenameWindow"));
 
 const FillWindow = lazy(() => import("./app/note/FillWindow"));
 
+const InboxWindow = lazy(() => import("./app/inbox/InboxWindow"));
+
 // Module scope, not an effect: runs once per page even under StrictMode.
 if (isBackground) {
   void import("./app/mobile/background").then((m) => m.runBackground());
 } else if (isMobile) {
   void import("./app/mobile/controller").then((m) => m.startMobile());
-} else if (isNote || isRename || isFill) {
+} else if (isNote || isRename || isFill || isInbox) {
   void loadSettings();
 
   void onChange((c) => (c.type === "settings" || c.type === "device") && void loadSettings());
@@ -70,6 +75,10 @@ function Root() {
 
   if (isFill) {
     return <FillWindow />;
+  }
+
+  if (isInbox) {
+    return <InboxWindow />;
   }
 
   return <Manager />;

@@ -57,6 +57,9 @@ These are kept on this computer only:
   off to always show them.
 - **Always show the note title:** on (the default), or off to show a note's title only while the
   mouse is over it, for a cleaner look. A rolled-up note always shows its title.
+- **Quick Inbox group:** the group that **Quick Inbox** (`Ctrl+Alt+I`) saves into. Pick it from your
+  groups; **No group** (the default) saves without a group. If the group is deleted later, Quick
+  Inbox saves with no group until you pick another.
 - **Reminder sound:** Reminder (the default), Windows default, Alarm, Ringing, Silent, or **Sound file (.wav)…**, which asks for a WAV file of your own (other formats such as MP3 don't play; convert them to WAV first). Click the file name to pick another. If the file is moved or deleted, the reminder shows without a sound.
 
 ## Google Drive sync, tags, templates and backup
@@ -80,10 +83,13 @@ These keys work from anywhere in Windows, even when Waraqa isn't in front.
 | `Ctrl+Alt+M` | Open the Notes Manager |
 | `Ctrl+Alt+K` | Find a note |
 | `Ctrl+Alt+V` | New note from the clipboard |
+| `Ctrl+Alt+O` | Open recent notes |
+| `Ctrl+Alt+I` | Quick Inbox: type one line into the Inbox group |
 
 To change one, click its box in **Settings → Global hotkeys** and press the new key combination.
 `Backspace` clears it. If another program already uses a combination, Waraqa says so; pick a
-different one.
+different one. When an update adds a new hotkey whose key you already gave another action, the new
+one starts empty, so nothing you chose changes.
 
 ## Keys in the Notes Manager
 

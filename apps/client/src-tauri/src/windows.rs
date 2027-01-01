@@ -317,6 +317,38 @@ pub async fn open_rename(app: AppHandle, id: String, window_title: String) -> Re
 
 /// Fill in and copy (ADR 0024) in a window of its own, since a note can be too small for the form.
 /// The text goes straight to the page (src/app/note/FillWindow.tsx) and is stored nowhere.
+/// Quick Inbox: one line in a small window of its own in the middle of the screen, on top of
+/// other apps (src/app/inbox/InboxWindow.tsx). It never reads the clipboard; the text goes to the
+/// manager as an `inbox:capture` event, which saves it. An open one comes back with an empty box.
+/// Async: on Windows, a window built in a synchronous command never loads its page.
+#[tauri::command]
+pub async fn open_inbox(app: AppHandle, window_title: String) -> Result<(), String> {
+    const LABEL: &str = "inbox";
+
+    if let Some(window) = app.get_webview_window(LABEL) {
+        app.emit_to(LABEL, "inbox:reset", ())
+            .map_err(|e| e.to_string())?;
+
+        window.show().map_err(|e| e.to_string())?;
+
+        return window.set_focus().map_err(|e| e.to_string());
+    }
+
+    WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("index.html".into()))
+        .title(window_title)
+        .inner_size(480.0, 120.0)
+        .center()
+        .resizable(false)
+        .maximizable(false)
+        .minimizable(false)
+        .skip_taskbar(true)
+        .always_on_top(true)
+        .focused(true)
+        .build()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub async fn open_fill(
     app: AppHandle,
@@ -425,6 +457,152 @@ pub fn cascade_notes(app: AppHandle) {
 
         let _ = window.set_focus();
     }
+}
+
+/// A note's rectangle (the note itself, without the shadow margin), in physical px.
+#[derive(serde::Serialize)]
+pub struct NoteRect {
+    id: String,
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
+
+#[derive(serde::Serialize)]
+pub struct Area {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
+
+/// What a grid arrangement works on: the monitor under the mouse (or the primary one), its work
+/// area (without the taskbar) and scale, and the note windows shown on it now, by their centers.
+/// Closed, hidden and minimized windows are left out; the page leaves out rolled-up and dot notes,
+/// whose flags are in the database.
+#[derive(serde::Serialize)]
+pub struct GridScope {
+    monitor: String,
+    area: Area,
+    scale: f64,
+    notes: Vec<NoteRect>,
+}
+
+#[tauri::command]
+pub fn grid_targets(app: AppHandle) -> Option<GridScope> {
+    let monitor = app
+        .cursor_position()
+        .ok()
+        .and_then(|p| app.monitor_from_point(p.x, p.y).ok().flatten())
+        .or_else(|| app.primary_monitor().ok().flatten())?;
+
+    let (mx, my) = (monitor.position().x, monitor.position().y);
+
+    let (mw, mh) = (monitor.size().width as i32, monitor.size().height as i32);
+
+    let work = *monitor.work_area();
+
+    let notes = note_windows(&app)
+        .into_iter()
+        .filter(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false))
+        .filter_map(|w| {
+            let pos = w.outer_position().ok()?;
+
+            let size = w.inner_size().ok()?;
+
+            let m = (SHADOW * w.scale_factor().ok()?).round() as i32;
+
+            let (x, y) = (pos.x + m, pos.y + m);
+
+            let (width, height) = (size.width as i32 - 2 * m, size.height as i32 - 2 * m);
+
+            let (cx, cy) = (x + width / 2, y + height / 2);
+
+            let on_monitor = cx >= mx && cx < mx + mw && cy >= my && cy < my + mh;
+
+            (on_monitor && width > 0 && height > 0).then(|| NoteRect {
+                id: w.label().trim_start_matches(PREFIX).to_string(),
+                x,
+                y,
+                width: width as u32,
+                height: height as u32,
+            })
+        })
+        .collect();
+
+    Some(GridScope {
+        monitor: monitor.name().cloned().unwrap_or_default(),
+        area: Area {
+            x: work.position.x,
+            y: work.position.y,
+            width: work.size.width,
+            height: work.size.height,
+        },
+        scale: monitor.scale_factor(),
+        notes,
+    })
+}
+
+/// Where place_notes puts one note (the note itself, physical px). `moveOnly` keeps its size, for a
+/// rolled-up or dot note.
+#[derive(serde::Deserialize)]
+pub struct Place {
+    id: String,
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+    #[serde(default, rename = "moveOnly")]
+    move_only: bool,
+}
+
+/// Moves and resizes open note windows for the grid arrangement and its Undo. A window that is gone
+/// or hidden is skipped, and its id comes back so the page can restore the saved geometry instead.
+/// Position first, then size with the margin of the monitor it landed on. Creates no window, so it
+/// can be synchronous.
+#[tauri::command]
+pub fn place_notes(app: AppHandle, places: Vec<Place>) -> Vec<String> {
+    let mut skipped = Vec::new();
+
+    let margin = |w: &WebviewWindow| (SHADOW * w.scale_factor().unwrap_or(1.0)).round() as i32;
+
+    for p in places {
+        let Some(window) = app.get_webview_window(&format!("{PREFIX}{}", p.id)) else {
+            skipped.push(p.id);
+
+            continue;
+        };
+
+        if !window.is_visible().unwrap_or(false) {
+            skipped.push(p.id);
+
+            continue;
+        }
+
+        let (x, y) = clamp_to_monitors(&app, p.x, p.y, p.width);
+
+        let m = margin(&window);
+
+        let _ = window.set_position(PhysicalPosition::new(x - m, y - m));
+
+        if p.move_only {
+            continue;
+        }
+
+        // Moved onto a monitor of another scale: Windows rescaled it, so read the scale again.
+        let scale = window.scale_factor().unwrap_or(1.0);
+
+        let m = margin(&window) as u32;
+
+        let width = p.width.max((MIN_W * scale).round() as u32);
+
+        let height = p.height.max((MIN_H * scale).round() as u32);
+
+        let _ = window.set_size(PhysicalSize::new(width + 2 * m, height + 2 * m));
+    }
+
+    skipped
 }
 
 fn clamp_to_monitors(app: &AppHandle, x: i32, y: i32, width: u32) -> (i32, i32) {

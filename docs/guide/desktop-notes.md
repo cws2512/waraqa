@@ -24,6 +24,18 @@ Any of these makes a new note on the desktop:
 - **New note from the clipboard:** copy some text (`Ctrl+C`), then press `Ctrl+Alt+V` (or tray menu
   → **New note from clipboard**). The text becomes a new note.
 
+## Quick Inbox
+
+Press `Ctrl+Alt+I` anywhere in Windows (or tray menu → **Quick Inbox note**): a small box opens in the
+middle of the screen. Type one line and press `Enter`: it's saved as a new note in your **Quick Inbox
+group** (Settings → This computer) and the box closes, without opening the note, so you can carry on
+with what you were doing. `Esc` closes the box without saving.
+
+- While you type Korean, the first `Enter` only finishes the syllable; the next one saves.
+- The box never reads the clipboard. To paste, press `Ctrl+V` in the box yourself.
+- It works offline: the note syncs once the computer is online again.
+- Clicking away from an empty box closes it; a box with text in it stays open.
+
 ## Move, resize and line up
 
 - **Move** a note by dragging its title bar.
@@ -60,6 +72,14 @@ unroll it. The **⌃** button does the same (hold the mouse over the note to see
   color. Drag the dot to move it; double-click it to open the note again.
 - **Locate in Notes Manager** (in **☰ → Window**) opens the manager at this note's card.
 - Tray menu → **Cascade** stacks all notes neatly from the top-left corner.
+- Tray menu → **Open note windows → Arrange in a grid (this screen)** lines up the notes shown on the
+  screen under the mouse in a tidy grid inside the screen's free area (the taskbar stays clear). Each
+  note keeps its size unless it's too big for its place. Rolled-up notes, dots, hidden and closed
+  notes and notes on other screens stay where they are. If some notes don't fit, they stay put and
+  Waraqa says how many.
+- **Undo grid arrangement** in the same menu puts those notes back where they were before the last
+  arrangement, even after a restart or after you moved them by hand. A note you closed in between
+  goes back to its old place the next time it opens. Only the last arrangement can be undone.
 - Right-click Waraqa's icon on the **taskbar** for **New note** and **Find a note**.
 
 {: .tip }

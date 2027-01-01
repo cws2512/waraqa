@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
+import { onChange } from "../../lib/events";
 import { isMobile } from "../../lib/platform";
 import { acceleratorFromEvent, useHotkeyFailures } from "../desktop/hotkeys";
 import { BackupSection } from "../backup/BackupSection";
+import { listGroups, type Group } from "../groups/groups";
 import { SyncSection } from "../sync/SyncSection";
 import { TagsSection } from "../tags/TagsSection";
 import { TemplatesSection } from "../notes/TemplatePicker";
@@ -32,6 +34,23 @@ export function SettingsView() {
   const failed = useHotkeyFailures((s) => s.failed);
 
   const [autostart, setAutostart] = useState<boolean | null>(null);
+
+  // For the Quick Inbox group choice (Windows only).
+  const [groups, setGroups] = useState<Group[]>([]);
+
+  useEffect(() => {
+    if (isMobile) {
+      return;
+    }
+
+    const load = () => void listGroups().then(setGroups);
+
+    load();
+
+    const unlisten = onChange((c) => c.type === "group" && load());
+
+    return () => void unlisten.then((f) => f());
+  }, []);
 
   useEffect(() => {
     if (!isMobile) {
@@ -249,6 +268,25 @@ export function SettingsView() {
               {FORMAT_BAR.map((v) => (
                 <option key={v} value={v}>
                   {t(`settings.formatBar.${v}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {/* Quick Inbox (Ctrl+Alt+I) saves here, by the group's ID; a deleted group counts as none. */}
+          <label className="flex items-center gap-3">
+            <span>{t("settings.inboxGroup")}</span>
+
+            <select
+              value={groups.some((g) => g.id === device.inboxGroupId) ? (device.inboxGroupId ?? "") : ""}
+              onChange={(e) => void saveDevice({ inboxGroupId: e.target.value || null })}
+              className={field}
+            >
+              <option value="">{t("manager.ungrouped")}</option>
+
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
                 </option>
               ))}
             </select>

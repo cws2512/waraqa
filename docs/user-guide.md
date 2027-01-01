@@ -18,6 +18,14 @@ Every feature on one page, in short. For step-by-step help with pictures, start 
   note goes into that group). A new note is ready for typing straight away.
 - **New note from the clipboard:** copy some text anywhere (`Ctrl+C`), then press `Ctrl+Alt+V`
   (or tray → **New note from clipboard**): it becomes a new note (give it a title with Rename).
+- **Quick Inbox:** `Ctrl+Alt+I` from anywhere (or tray → **Quick Inbox note**) opens a one-line box.
+  `Enter` saves the line as a new note in the **Quick Inbox group** chosen in Settings → This computer
+  (or with no group) without opening it; `Esc` closes. It never reads the clipboard, and while Korean
+  is being composed `Enter` and `Esc` belong to the input method.
+- **Arrange in a grid:** tray → **Open note windows → Arrange in a grid (this screen)** puts the notes
+  shown on the screen under the mouse in a grid inside its work area, each keeping its size unless
+  its cell is smaller. Rolled-up, dot, hidden, closed and other screens' notes stay where they are.
+  **Undo grid arrangement** in the same menu moves them back (one step, kept across restarts).
 - **Find a note:** `Ctrl+Alt+K` from anywhere (or `Ctrl+K` in the manager, or the search button
   on Android) opens a box: type, use the arrow keys, press Enter to open the note. Write `!word`
   to leave out notes with that word. The list next to the box picks how words match:

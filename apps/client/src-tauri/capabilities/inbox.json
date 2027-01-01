@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "inbox",
+  "description": "Quick Inbox window (Windows only): read settings and group names, send the typed line to the manager, close itself. No clipboard, no database writes",
+  "platforms": [
+    "windows",
+    "macOS",
+    "linux"
+  ],
+  "windows": [
+    "inbox"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-close",
+    "sql:default",
+    "log:default"
+  ]
+}
