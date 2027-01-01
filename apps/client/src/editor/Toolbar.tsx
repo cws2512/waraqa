@@ -24,9 +24,15 @@ export function Toolbar({
   note,
   onPreview,
   onLinkOpenChange,
+  noteColor = true,
 }: {
   editor: Editor;
   note: Note;
+  /**
+   * The note color button (with the text color under it). Windows notes leave it out (Memoa 2.0):
+   * their colors are in the title bar's right-click box (TitleMenu). Android keeps it.
+   */
+  noteColor?: boolean;
   /** Hovering a color swatch shows that color on the note (null: back to the note's own). */
   onPreview?: (color: string | null) => void;
   /** The link box opened or closed, so the note window's Esc knows to close it instead of rolling up. */
@@ -318,16 +324,18 @@ export function Toolbar({
       {active.table &&
         button(<Icon name="sum" className={iconSize} />, "fmt.sum", false, () => insertSum(editor), "", !active.canSum)}
 
-      <button
-        type="button"
-        title={t("note.style")}
-        aria-label={t("note.style")}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => setStyleOpen(true)}
-        className={`flex shrink-0 items-center justify-center rounded hover:bg-current/15 ${SIZE}`}
-      >
-        <span className={swatch} style={{ backgroundColor: colorHex(note.color, dark, palette) }} />
-      </button>
+      {noteColor && (
+        <button
+          type="button"
+          title={t("note.style")}
+          aria-label={t("note.style")}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setStyleOpen(true)}
+          className={`flex shrink-0 items-center justify-center rounded hover:bg-current/15 ${SIZE}`}
+        >
+          <span className={swatch} style={{ backgroundColor: colorHex(note.color, dark, palette) }} />
+        </button>
+      )}
 
       <select
         title={t("note.font")}

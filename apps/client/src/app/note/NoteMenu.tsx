@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Editor, JSONContent } from "@tiptap/react";
 import { listGroups, type Group } from "../../features/groups/groups";
+import { flattenTree } from "../../features/groups/tree";
 import { duplicateNote, setLocalOnly, type Note, type NotePatch } from "../../features/notes/notes";
 import { changeNote, recordNew } from "../../features/notes/undo";
 import { exportNote, shareNote } from "../../features/notes/markdown";
@@ -146,9 +147,10 @@ export function NoteMenu(props: Props) {
         >
           <option value="">{t("note.noGroup")}</option>
 
-          {groups.map((g) => (
+          {/* Subgroups under their group, a step further in. */}
+          {flattenTree(groups).map(({ group: g, depth }) => (
             <option key={g.id} value={g.id}>
-              {g.name}
+              {`${"\u00a0\u00a0".repeat(depth)}${g.name}`}
             </option>
           ))}
         </select>

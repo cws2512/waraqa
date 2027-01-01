@@ -1,12 +1,17 @@
-/** Preset note colors. A note stores the name (so dark mode can swap in DARK_PALETTE) or a custom "#rrggbb". */
+/**
+ * Preset note colors. A note stores the name (so dark mode can swap in DARK_PALETTE) or a custom "#rrggbb".
+ * Memoa 2.0 made them one step more vivid (halfway to the "bright" set) while dark text keeps at least
+ * 9.8:1 contrast on each. The Android widget keeps a copy (NotesWidgetService.kt PALETTE); a test checks
+ * that both match.
+ */
 export const PALETTE = {
-  yellow: "#fff3a3",
-  green: "#ccf2c2",
-  blue: "#cbe4ff",
-  pink: "#ffd3e4",
-  purple: "#e3d4ff",
-  orange: "#ffd9a6",
-  gray: "#e2e2e2",
+  yellow: "#ffea84",
+  green: "#b4eaa6",
+  blue: "#b0d6ff",
+  pink: "#ffb8d4",
+  purple: "#d4bdff",
+  orange: "#ffc681",
+  gray: "#d5d5d5",
   white: "#ffffff",
 } as const;
 

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { emit, listen } from "@tauri-apps/api/event";
-import { currentMonitor, getCurrentWindow, LogicalSize, PhysicalSize } from "@tauri-apps/api/window";
+import { currentMonitor, getCurrentWindow, LogicalSize, PhysicalPosition, PhysicalSize } from "@tauri-apps/api/window";
 import { isInTable } from "@tiptap/pm/tables";
 import { EditorContent, type JSONContent } from "@tiptap/react";
 import { readText } from "@tauri-apps/plugin-clipboard-manager";
@@ -25,7 +25,6 @@ import {
   newNoteNextTo,
   openFill,
   openNote,
-  openRename,
   RENAME,
   Renamed,
   searchWeb,
@@ -35,6 +34,8 @@ import {
 } from "../../features/desktop/desktop";
 import { acceleratorFromEvent } from "../../features/desktop/hotkeys";
 import { getWindow, setWindow } from "../../features/desktop/noteWindows";
+import { expandInside, rollUpTo, type Rect } from "../../features/desktop/placement";
+import { loadRollMemory, saveRollMemory } from "../../features/desktop/rollMemory";
 import { colorHex, darken, FONT_SIZES, FONTS, PALETTE_NAMES, PAPERS, paperStyle, readableTextColor } from "../../features/notes/colors";
 import { sinkChecked, taskProgress, uncheckAll, type DocNode } from "../../features/notes/checklist";
 import { textToFill } from "../../features/notes/fill";
@@ -58,6 +59,7 @@ import { formatEdited } from "../../lib/format";
 import { Icon, type IconName } from "../../lib/Icon";
 import { menuIcon } from "../../lib/menuIcon";
 import { NoteMenu } from "./NoteMenu";
+import { TitleMenu } from "./TitleMenu";
 
 /** A menu command, or a submenu of them. */
 type MenuEntry = Command | { label: string; icon: IconName; items: Command[] };
@@ -81,6 +83,9 @@ const PAPER_DARK = "#2c2c2e";
 
 /** Insert symbol ▸ in the text menu; Windows' own emoji panel (Win+.) has the rest. */
 const SYMBOLS = ["✓", "✗", "•", "→", "←", "★", "♥", "⚠", "☐", "☑", "😀", "👍", "🙏", "🎉", "📌", "📅", "⏰", "💡", "🔥", "✅"];
+
+/** How close (logical px) a note's edge has to be to the screen's edge to count as touching it. */
+const EDGE_TOLERANCE = 4;
 
 /** A minimized note's dot (logical px); must match DOT in windows.rs. */
 const DOT = 36;
@@ -196,6 +201,11 @@ function NoteView({ note }: { note: Note }) {
   const [focused, setFocused] = useState(document.hasFocus());
 
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // The title bar's right-click box (TitleMenu): the title to edit and the note's colors.
+  const [titleMenuOpen, setTitleMenuOpen] = useState(false);
+
+  const closeTitleMenu = useCallback(() => setTitleMenuOpen(false), []);
 
   // The formatting bar's link box is open (Toolbar tells this window, so Esc closes only the box).
   const [linkInputOpen, setLinkInputOpen] = useState(false);
@@ -369,6 +379,27 @@ function NoteView({ note }: { note: Note }) {
     await setWindow(id, { minimized: next });
   }
 
+  /**
+   * The note's rectangle (without the shadow margin) and its monitor's work area, in physical px;
+   * null when Windows doesn't say which monitor the note is on.
+   */
+  async function notePlace(): Promise<{ note: Rect; area: Rect } | null> {
+    const monitor = await currentMonitor();
+
+    if (!monitor) {
+      return null;
+    }
+
+    const [pos, size, m] = await Promise.all([win.outerPosition(), win.innerSize(), margin()]);
+
+    const { position, size: areaSize } = monitor.workArea;
+
+    return {
+      note: { x: pos.x + m, y: pos.y + m, width: size.width - 2 * m, height: size.height - 2 * m },
+      area: { x: position.x, y: position.y, width: areaSize.width, height: areaSize.height },
+    };
+  }
+
   async function setRolled(next: boolean) {
     // Anything that needs the note (find, rename, options) brings a minimized one back first.
     if (minimized.current) {
@@ -391,6 +422,9 @@ function NoteView({ note }: { note: Note }) {
 
       await setWindow(id, { width: size.width - 2 * m, height: size.height - 2 * m });
 
+      // Where it rolls up to, worked out before the window shrinks (placement.ts rollUpTo).
+      const place = await notePlace();
+
       // The 160×120 minimum would block collapsing to the title bar, so drop it while rolled.
       await win.setMinSize(null);
 
@@ -398,7 +432,23 @@ function NoteView({ note }: { note: Note }) {
 
       // Every rolled-up note has the same width, whatever its expanded size was.
       await win.setSize(new LogicalSize(ROLLUP_W + 2 * SHADOW, ROLLUP_H + 2 * SHADOW));
+
+      if (place) {
+        const scale = await win.scaleFactor();
+
+        const rolledSize = { width: Math.round(ROLLUP_W * scale), height: Math.round(ROLLUP_H * scale) };
+
+        const to = rollUpTo(place.note, rolledSize, place.area, loadRollMemory(id), Math.round(EDGE_TOLERANCE * scale));
+
+        if (to.x !== place.note.x || to.y !== place.note.y) {
+          await win.setPosition(new PhysicalPosition(to.x - m, to.y - m));
+        }
+      }
+
+      saveRollMemory(id, null);
     } else {
+      const before = await notePlace();
+
       // Resizable first: setSize is unreliable on a non-resizable window.
       await win.setResizable(true);
 
@@ -409,6 +459,22 @@ function NoteView({ note }: { note: Note }) {
       await win.setMinSize(new LogicalSize(160 + 2 * SHADOW, 120 + 2 * SHADOW));
 
       rolled.current = false;
+
+      // A note rolled up near the screen's right (or bottom) edge would expand past it: move it inside
+      // its monitor's work area, and remember where it was, so rolling up takes it back there.
+      if (before && expanded.current) {
+        const m = await margin();
+
+        const size = { width: expanded.current.width - 2 * m, height: expanded.current.height - 2 * m };
+
+        const to = expandInside(before.note, size, before.area);
+
+        if (to.x !== before.note.x || to.y !== before.note.y) {
+          await win.setPosition(new PhysicalPosition(to.x - m, to.y - m));
+        }
+
+        saveRollMemory(id, { rolled: { x: before.note.x, y: before.note.y }, expanded: { x: to.x, y: to.y } });
+      }
     }
 
     setIsRolled(next);
@@ -637,9 +703,9 @@ function NoteView({ note }: { note: Note }) {
         icon: "edit",
         shortcut: "F2",
         onSelect: () => {
-          void setRolled(false);
+          setMenuOpen(false);
 
-          void openRename(note.id, t("note.renameTitle"));
+          void setRolled(false).then(() => setTitleMenuOpen(true));
         },
       },
       {
@@ -885,7 +951,8 @@ function NoteView({ note }: { note: Note }) {
     };
 
     const onKey = (e: KeyboardEvent) => {
-      if (document.querySelector("dialog[open]")) {
+      // The title box handles its own keys (Enter saves, Esc closes), so Esc doesn't roll the note up.
+      if (document.querySelector("dialog[open]") || titleMenuOpen) {
         return;
       }
 
@@ -918,8 +985,8 @@ function NoteView({ note }: { note: Note }) {
 
   // A native popup menu, so it can reach past the note window's edges (a small note would clip an HTML one).
   // shortcut: each open makes a new menu whose resources live until the window closes; reuse one if that matters.
-  const openMenu = (e: MouseEvent) => {
-    e.preventDefault();
+  const openMenu = (e?: MouseEvent) => {
+    e?.preventDefault();
 
     // A choice list (color, font, size, paper) shows a tick on the current one instead of an icon.
     const native = async (item: Command) =>
@@ -957,7 +1024,7 @@ function NoteView({ note }: { note: Note }) {
     })();
   };
 
-  /** Right-click on the title bar: the rename window, with the title and the note's color palette. */
+  /** Right-click on the title bar: the title box (TitleMenu), with the title and the note's colors. */
   const openTitleMenu = (e: MouseEvent) => {
     e.preventDefault();
 
@@ -968,9 +1035,10 @@ function NoteView({ note }: { note: Note }) {
       return;
     }
 
-    void setRolled(false);
+    // A rolled-up note expands first, so the box has room under the title bar.
+    setMenuOpen(false);
 
-    void openRename(note.id, t("note.renameColor"));
+    void setRolled(false).then(() => setTitleMenuOpen(true));
   };
 
   /** The clicked word's part of the text menu: corrections and Ignore, or Stop ignoring. Empty if it's correct. */
@@ -1270,7 +1338,7 @@ function NoteView({ note }: { note: Note }) {
     // The transparent margin holds the note's shadow: the window is SHADOW px bigger all round.
     <div className="group h-full print:h-auto print:!p-0" style={{ padding: SHADOW }}>
       <div
-        className={`flex h-full flex-col overflow-hidden print:h-auto print:overflow-visible print:border-0 print:shadow-none ${rounded ? "rounded-md" : ""}`}
+        className={`relative flex h-full flex-col overflow-hidden print:h-auto print:overflow-visible print:border-0 print:shadow-none ${rounded ? "rounded-md" : ""}`}
         style={{
           backgroundColor: `color-mix(in srgb, ${bodyColor} ${alpha}%, transparent)`,
           color: textColor,
@@ -1386,6 +1454,20 @@ function NoteView({ note }: { note: Note }) {
           </button>
         </div>
 
+        {!isRolled && titleMenuOpen && (
+          <TitleMenu
+            note={note}
+            top={TITLE_H + 4}
+            onClose={closeTitleMenu}
+            onPreview={setPreviewColor}
+            onMore={() => {
+              setTitleMenuOpen(false);
+
+              openMenu();
+            }}
+          />
+        )}
+
         {!isRolled && (
           <>
             {isDue && reminder && <ReminderBanner reminder={reminder} />}
@@ -1446,7 +1528,13 @@ function NoteView({ note }: { note: Note }) {
             )}
 
             {editor && showFormatBar && !menuOpen && !locked && (
-              <Toolbar editor={editor} note={note} onPreview={setPreviewColor} onLinkOpenChange={setLinkInputOpen} />
+              <Toolbar
+                editor={editor}
+                note={note}
+                noteColor={false}
+                onPreview={setPreviewColor}
+                onLinkOpenChange={setLinkInputOpen}
+              />
             )}
 
             {editor && <LinkPicker editor={editor} noteId={id} />}
