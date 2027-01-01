@@ -54,10 +54,16 @@ move it at home.
 ## Roll up
 
 **Double-click** the title bar to roll the note up to just its title, and double-click again to
-unroll it. The **⌃** button does the same (hold the mouse over the note to see it).
+unroll it. The **⌃** button does the same (hold the mouse over the note to see it), and so does
+**Esc**.
 
-A note rolled up at the **right edge** of the screen unrolls to the left, so its right side stays on
-the screen (the same at the bottom edge, and on any monitor). Roll it up again and it goes back to
+A rolled-up note is a slim strip with nothing but its title: no buttons, so it takes little room.
+To unroll it, double-click it or press **Esc**; right-click it for the title box with every other
+command.
+
+A note rolled up at the **right edge** of the screen unrolls to the left, so all of it, right side
+included, stays on the screen (the same at the bottom edge, on any monitor and at any display
+scaling, such as 125 % or 150 %). Roll it up again and it goes back to
 where it was at the right edge. If you drag the unrolled note somewhere else first, it rolls up
 where you left it instead. An unrolled note that touches the right edge keeps touching it when it
 rolls up.
@@ -72,7 +78,10 @@ rolls up.
 - Click a **color** to use it at once; the current color has a tick. Hover a color to preview it.
   The rainbow circle picks any color.
 - **Text color**: **Auto** (dark or light, whichever reads best) or a color of your own.
-- **More options…** opens the whole note menu.
+- Under the colors, **every other note command** is listed right in the box: Find, Rename, Options,
+  Pin, Lock, Window, Duplicate, Export, Archive, Move to trash and the rest. One click runs it. A
+  group such as **Font** or **Export** opens in place when you click it. If the note is short, the
+  box scrolls.
 
 `F2` opens the same box. On Windows the formatting bar at the bottom no longer has a color button:
 colors live in this box. `Ctrl+Z` undoes a color change like any other change.
@@ -109,7 +118,7 @@ With many notes, use [groups](notes-manager.md#groups): the desktop shows one gr
 ## The note menu
 
 Click **☰** in the title bar (right-clicking the title bar opens the [title box](#title-and-color),
-whose **More options…** opens this menu too). Every command also has a shortcut that
+which lists the same commands). Every command also has a shortcut that
 works while the note is focused.
 
 ![The note menu with Find, Rename, Group tags reminder, Lock, Color, Font, Window, Export, Archive and Move to trash](../assets/screenshots/note-menu.jpg)

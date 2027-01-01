@@ -3,6 +3,23 @@
 What changed in each version of Waraqa, newest first. Downloads are on the
 [Releases page](https://github.com/aaltatan/waraqa/releases).
 
+## Memoa 2.0.1 — unreleased
+
+### Fixed
+
+- A note rolled up at the **right edge** of the screen now unrolls fully inside the screen on
+  Windows, also at 125 %, 150 % or 200 % display scaling and when Windows doesn't say which monitor
+  the note is on. Rolling it up again takes it back to the right edge.
+
+### Changed
+
+- The title bar is lower (18 px instead of 26 px).
+- A rolled-up note is narrower (182 px instead of 260 px) and shows only its title, without buttons.
+  Double-click or **Esc** unrolls it; right-click opens the title box.
+- A note's border takes a deeper shade of the note's own color instead of a gray line.
+- The title box (right-click the title bar) lists every other note command right in the box, in
+  place of the **More options…** button.
+
 ## Memoa 1.1 — unreleased
 
 ### Added

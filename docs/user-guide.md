@@ -40,15 +40,18 @@ Every feature on one page, in short. For step-by-step help with pictures, start 
   screen edge or lines up beside, above or below another note once it comes within a few pixels
   (keep dragging to pull it free). Resizing works the same way: the edge you drag snaps to the
   screen edge or lines up with another note's edge. **Double-click** the title bar to roll it up to
-  just the title, and again to unroll. A note rolled up at the screen's right edge moves left as it
-  unrolls, so none of it ends up off the screen, and goes back to the right edge when you roll it up
+  just the title, and again to unroll (**Esc** works too). A rolled-up note is a slim strip showing
+  only its title, without buttons; right-click it for the title box. A note rolled up at the
+  screen's right edge moves left as it unrolls, so none of it ends up off the screen, and goes back to the right edge when you roll it up
   again (unless you moved it in between). This works on every monitor and at any display scaling.
 - **Title and color:** right-click the title bar. A small box opens under it with the title to edit
   (**Enter** saves, **Esc** or a click elsewhere cancels; typing Korean or Japanese works, since
   Enter and Esc wait for the input method) and the note's colors: click a color to use it at once
-  (the current one has a tick). The text color and **More options…** (the whole note menu) are there
-  too. The formatting bar no longer has a color button on Windows.
-- **Note commands:** click **☰** (or **More options…** in the title box). The menu is in groups, and the
+  (the current one has a tick). The text color is there too, and under it every other note command,
+  one click each (a group such as Font or Export opens in place; the box scrolls on a short note).
+  The formatting bar no longer has a color button on Windows. A note's border takes a deeper shade
+  of its own color.
+- **Note commands:** click **☰** (or use the list in the title box). The menu is in groups, and the
   rarer commands sit in submenus: **Checklist ▸**, **Window ▸** and **Export ▸**. They use
   `Alt` so they don't clash with Windows' `Ctrl` shortcuts, and each shortcut works while the note
   is focused, submenu or not:
