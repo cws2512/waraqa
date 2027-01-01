@@ -1,6 +1,6 @@
 import { CodeBlockLowlight } from "@tiptap/extension-code-block-lowlight";
 import Highlight from "@tiptap/extension-highlight";
-import { TaskItem, TaskList } from "@tiptap/extension-list";
+import { BulletList, TaskItem, TaskList } from "@tiptap/extension-list";
 import { TableKit } from "@tiptap/extension-table";
 import { Color, TextStyle } from "@tiptap/extension-text-style";
 import { Placeholder } from "@tiptap/extensions";
@@ -40,7 +40,10 @@ export function noteExtensions(
         isAllowedUri: (url, { defaultValidate }) => defaultValidate(url) || noteIdOf(url) !== null,
       },
       codeBlock: false,
+      // Added below without its typing shortcut.
+      bulletList: false,
     }),
+    PlainDashBulletList,
     NoteLink.configure(links),
     // Web links open in the system browser (http/https only) instead of navigating the note's webview.
     ExternalLink.configure(text && { text }),
@@ -69,6 +72,17 @@ export function noteExtensions(
     BlockStyleAttrs,
   ];
 }
+
+/**
+ * Bulleted lists without the Markdown shortcut (Memoa 2.0.3): `- `, `* ` or `+ ` at the start of a line stays
+ * plain text. The toolbar button (`toggleBulletList`), Ctrl+Shift+8 and lists already in notes work as before;
+ * the node keeps its name, so saved notes, sync and the other list extensions don't change.
+ */
+export const PlainDashBulletList = BulletList.extend({
+  addInputRules() {
+    return [];
+  },
+});
 
 /**
  * Tab inserts a tab character instead of leaving the editor; Shift+Tab removes one. Lowest priority,
