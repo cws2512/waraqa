@@ -124,6 +124,8 @@ pub fn run() {
             windows::place_notes,
             #[cfg(desktop)]
             windows::expand_note_inside,
+            #[cfg(desktop)]
+            windows::roll_up_note_at,
             auth::auth_sign_in,
             auth::auth_token,
             auth::auth_sign_out,

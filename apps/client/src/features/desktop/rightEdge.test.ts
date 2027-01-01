@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   expandInside,
+  keepInside,
   logicalNoteSize,
   noteRectOf,
   outside,
@@ -125,7 +126,7 @@ describe("expanding at the right edge, at 100 %, 125 %, 150 % and 200 %", () => 
 
     expect(outside(shown, area, 1)).toBe(true);
 
-    expect(expandInside(shown, shown, area).x).toBe(1920 - 260);
+    expect(keepInside(shown, area).x).toBe(1920 - 260);
   });
 
   it("allows a pixel of rounding", () => {
@@ -134,5 +135,62 @@ describe("expanding at the right edge, at 100 %, 125 %, 150 % and 200 %", () => 
     expect(outside({ x: 1661, y: 0, width: 260, height: 100 }, area, 1)).toBe(false);
 
     expect(outside({ x: 1662, y: 0, width: 260, height: 100 }, area, 1)).toBe(true);
+  });
+});
+
+// Memoa 2.0.2: expanding and rolling up hold the top-right corner still, at every DPI scale.
+describe("the top-right corner stays, at the left edge, the middle and the right edge", () => {
+  const cases = [1, 1.25, 1.5, 2].flatMap((scale) =>
+    (["left", "middle", "right"] as const).map((where) => [scale, where] as const),
+  );
+
+  it.each(cases)("at %s× with the note at the %s", (scale, where) => {
+    const area = monitor(0, scale).work;
+
+    const rolledW = Math.round(182 * scale);
+
+    const rolledH = Math.round(20 * scale);
+
+    const size = physicalNoteSize({ width: 260, height: 240 }, scale);
+
+    const x = { left: area.x, middle: Math.round(area.width / 2), right: area.x + area.width - rolledW }[where];
+
+    const rolled: Rect = { x, y: Math.round(100 * scale), width: rolledW, height: rolledH };
+
+    const right = rolled.x + rolled.width;
+
+    const to = expandInside(rolled, size, area);
+
+    expect(outside(to, area, 0)).toBe(false);
+
+    expect(to.y).toBe(rolled.y);
+
+    if (where === "left") {
+      // Widening to the left would leave the screen: it stops at the left edge instead.
+      expect(to.x).toBe(area.x);
+    } else {
+      expect(to.x + to.width).toBe(right);
+    }
+
+    // Rolling up holds the expanded note's top-right corner too.
+    const back = rollUpTo(to, { width: rolledW, height: rolledH }, area, null, Math.round(4 * scale));
+
+    expect(back.x + rolledW).toBe(to.x + to.width);
+
+    expect(back.y).toBe(to.y);
+  });
+
+  it("moves up when expanding near the bottom would run below the taskbar", () => {
+    const area = monitor(0, 1.25).work;
+
+    const size = physicalNoteSize({ width: 260, height: 240 }, 1.25);
+
+    const rolled: Rect = { x: 900, y: area.height - 25, width: 228, height: 25 };
+
+    const to = expandInside(rolled, size, area);
+
+    expect(to.y + to.height).toBe(area.y + area.height);
+
+    expect(to.x + to.width).toBe(rolled.x + rolled.width);
   });
 });
