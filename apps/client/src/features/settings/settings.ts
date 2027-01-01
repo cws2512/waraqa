@@ -198,9 +198,7 @@ export const DeviceSettings = z.object({
     .object({
       at: z.number(),
       monitor: z.string(),
-      rects: z.array(
-        z.object({ id: z.string(), x: z.number(), y: z.number(), width: z.number(), height: z.number() }),
-      ),
+      rects: z.array(z.object({ id: z.string(), x: z.number(), y: z.number(), width: z.number(), height: z.number() })),
     })
     .nullable()
     .catch(null),
@@ -326,7 +324,10 @@ export async function loadSettings() {
   const savedHotkeys = z.object({ hotkeys: z.unknown() }).safeParse(raw);
 
   // A hotkey new in this version doesn't take a key the user already gave another action.
-  const device = { ...parsed, hotkeys: withNewHotkeys(savedHotkeys.success ? savedHotkeys.data.hotkeys : {}, parsed.hotkeys) };
+  const device = {
+    ...parsed,
+    hotkeys: withNewHotkeys(savedHotkeys.success ? savedHotkeys.data.hotkeys : {}, parsed.hotkeys),
+  };
 
   applyDocumentLang(prefs.language);
 

@@ -8,7 +8,15 @@ import { saveDevice, useSettings, type Template } from "../settings/settings";
 import { fromTemplate } from "../notes/templates";
 import { recordNew } from "../notes/undo";
 import { getWindow, setWindow, WindowRow } from "./noteWindows";
-import { ADJACENT_GAP, adjacent, FALLBACK_OFFSET, gridLayout, NEW_NOTE_SIZE, type NoteRect, type Rect } from "./placement";
+import {
+  ADJACENT_GAP,
+  adjacent,
+  FALLBACK_OFFSET,
+  gridLayout,
+  NEW_NOTE_SIZE,
+  type NoteRect,
+  type Rect,
+} from "./placement";
 
 /** Shows the note on this desktop (creating its window if needed) and remembers it as visible. */
 export async function openNote(id: string) {
