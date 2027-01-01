@@ -122,6 +122,8 @@ pub fn run() {
             windows::grid_targets,
             #[cfg(desktop)]
             windows::place_notes,
+            #[cfg(desktop)]
+            windows::expand_note_inside,
             auth::auth_sign_in,
             auth::auth_token,
             auth::auth_sign_out,

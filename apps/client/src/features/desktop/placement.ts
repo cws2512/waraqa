@@ -215,3 +215,94 @@ export function rollUpTo(
 
   return { x: expanded.x, y: expanded.y };
 }
+
+/** A monitor's whole screen and its work area (without the taskbar), in physical px. */
+export type MonitorArea = { bounds: Rect; work: Rect };
+
+const overlapArea = (a: Rect, b: Rect) =>
+  Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+
+/**
+ * The work area a note belongs to (Memoa 2.0.1), for when Windows' own answer (currentMonitor) is
+ * missing: the monitor that holds most of the note, else the one whose middle is nearest the note's
+ * middle (a note dragged off every screen), else the primary monitor's. Null with no monitor at all.
+ * A note at a screen's right edge has its shadow margin on the next monitor, so only the note itself
+ * (without that margin) counts.
+ */
+export function pickArea(note: Rect, monitors: MonitorArea[], primary: MonitorArea | null): Rect | null {
+  let best: { m: MonitorArea; score: number } | null = null;
+
+  for (const m of monitors) {
+    const score = overlapArea(note, m.bounds);
+
+    if (score > 0 && (!best || score > best.score)) {
+      best = { m, score };
+    }
+  }
+
+  if (best) {
+    return best.m.work;
+  }
+
+  const middle = (r: Rect) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
+
+  const c = middle(note);
+
+  let nearest: { m: MonitorArea; d: number } | null = null;
+
+  for (const m of monitors) {
+    const mc = middle(m.bounds);
+
+    const d = Math.hypot(mc.x - c.x, mc.y - c.y);
+
+    if (!nearest || d < nearest.d) {
+      nearest = { m, d };
+    }
+  }
+
+  return nearest?.m.work ?? primary?.work ?? null;
+}
+
+/**
+ * The note's own rectangle from its window's outer rectangle (physical px): the window is the
+ * shadow `margin` bigger on every side. Taken from the outer size, not the inner one, so a window
+ * frame Windows might add can't make the note look smaller than it is on screen.
+ */
+export function noteRectOf(outer: Rect, margin: number): Rect {
+  return {
+    x: outer.x + margin,
+    y: outer.y + margin,
+    width: outer.width - 2 * margin,
+    height: outer.height - 2 * margin,
+  };
+}
+
+/**
+ * A note's size in logical px from its window's physical size at `scale` (the window's DPI scale,
+ * 1.25 for 125 %). The expanded size is kept in logical px (Memoa 2.0.1), so a note rolled up on one
+ * monitor and expanded on another with a different scale gets the size it had, not one that is too
+ * wide for the new screen.
+ */
+export function logicalNoteSize(
+  physical: { width: number; height: number },
+  scale: number,
+  shadow: number,
+): { width: number; height: number } {
+  return { width: physical.width / scale - 2 * shadow, height: physical.height / scale - 2 * shadow };
+}
+
+/** `logical` (a note's size in logical px) in physical px at `scale`, as Windows rounds it. */
+export function physicalNoteSize(logical: { width: number; height: number }, scale: number) {
+  return { width: Math.round(logical.width * scale), height: Math.round(logical.height * scale) };
+}
+
+/** True when `note` sticks out of `area` by more than `tolerance` px on any side. */
+export function outside(note: Rect, area: Rect, tolerance: number): boolean {
+  return (
+    note.x < area.x - tolerance ||
+    note.y < area.y - tolerance ||
+    note.x + note.width > area.x + area.width + tolerance ||
+    note.y + note.height > area.y + area.height + tolerance
+  );
+}

@@ -298,7 +298,7 @@ export const ar: Record<keyof typeof en, string> = {
   "manager.groupName": "اسم المجموعة",
   "titleMenu.title": "عنوان الملاحظة",
   "titleMenu.hint": "Enter للحفظ · Esc للإلغاء",
-  "titleMenu.more": "خيارات أخرى…",
+  "titleMenu.commands": "أوامر الملاحظة",
   "manager.newSubgroup": "مجموعة فرعية جديدة",
   "manager.subgroupName": "اسم المجموعة الفرعية",
   "manager.moveGroup": "نقل إلى…",

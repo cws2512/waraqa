@@ -299,7 +299,7 @@ export const ko: Record<keyof typeof en, string> = {
   "manager.groupName": "그룹 이름",
   "titleMenu.title": "메모 제목",
   "titleMenu.hint": "Enter 저장 · Esc 취소",
-  "titleMenu.more": "다른 메뉴…",
+  "titleMenu.commands": "메모 메뉴",
   "manager.newSubgroup": "새 하위 그룹",
   "manager.subgroupName": "하위 그룹 이름",
   "manager.moveGroup": "이동…",

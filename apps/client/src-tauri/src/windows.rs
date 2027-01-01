@@ -16,11 +16,11 @@ pub struct Geometry {
     minimized: bool,
 }
 
-/// Title bar height in logical px; must match TITLE_H in src/app/note/NoteWindow.tsx.
-const TITLE_H: f64 = 26.0;
+/// Title bar height in logical px (Memoa 2.0.1: 26 → 18); must match TITLE_H in src/app/note/NoteWindow.tsx.
+const TITLE_H: f64 = 18.0;
 
-/// A rolled-up note's width in logical px; must match ROLLUP_W in src/app/note/NoteWindow.tsx.
-const ROLLUP_W: f64 = 260.0;
+/// A rolled-up note's width in logical px (Memoa 2.0.1: 260 → 182); must match ROLLUP_W in src/app/note/NoteWindow.tsx.
+const ROLLUP_W: f64 = 182.0;
 
 /// A rolled-up window's height in logical px: the title bar plus the note's 1px border top and
 /// bottom; must match ROLLUP_H in NoteWindow.tsx.
@@ -605,6 +605,207 @@ pub fn place_notes(app: AppHandle, places: Vec<Place>) -> Vec<String> {
     skipped
 }
 
+/// A rectangle in physical px: x, y, width, height.
+type Span = (i32, i32, i32, i32);
+
+/// A monitor's whole screen and its work area (without the taskbar), physical px.
+#[derive(Clone, Copy)]
+struct MonitorArea {
+    bounds: Span,
+    work: Span,
+}
+
+fn overlap((ax, ay, aw, ah): Span, (bx, by, bw, bh): Span) -> i64 {
+    let w = ((ax + aw).min(bx + bw) - ax.max(bx)).max(0) as i64;
+
+    let h = ((ay + ah).min(by + bh) - ay.max(by)).max(0) as i64;
+
+    w * h
+}
+
+/// The work area a note belongs to: the monitor holding most of the note (without its shadow
+/// margin, which reaches onto the next monitor at a screen's edge), else the one nearest to it, else
+/// `fallback` (Windows' own answer, then the primary monitor). Same as pickArea in placement.ts.
+fn pick_area(note: Span, monitors: &[MonitorArea], fallback: Option<Span>) -> Option<Span> {
+    let best = monitors
+        .iter()
+        .map(|m| (overlap(note, m.bounds), m))
+        .filter(|(o, _)| *o > 0)
+        .max_by_key(|(o, _)| *o)
+        .map(|(_, m)| m.work);
+
+    if best.is_some() {
+        return best;
+    }
+
+    let middle = |(x, y, w, h): Span| (x as f64 + w as f64 / 2.0, y as f64 + h as f64 / 2.0);
+
+    let (cx, cy) = middle(note);
+
+    monitors
+        .iter()
+        .map(|m| {
+            let (mx, my) = middle(m.bounds);
+
+            ((mx - cx).hypot(my - cy), m.work)
+        })
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, work)| work)
+        .or(fallback)
+}
+
+fn clamp_axis(value: i32, low: i32, high: i32) -> i32 {
+    value.min(high).max(low)
+}
+
+/// Where a rolled-up note at `(x, y)` goes when it expands to `(width, height)`: its corner stays,
+/// unless the note would leave `area`; then it moves inside, lined up with the edge it would cross.
+/// Same as expandInside in placement.ts.
+fn expand_inside((x, y): (i32, i32), (width, height): (i32, i32), (ax, ay, aw, ah): Span) -> (i32, i32) {
+    (
+        clamp_axis(x, ax, ax + aw - width),
+        clamp_axis(y, ay, ay + ah - height),
+    )
+}
+
+/// Where the note sat rolled up and where it went when it expanded (physical px, without the
+/// shadow margin), so the page can roll it back there (rollMemory.ts).
+#[derive(serde::Serialize)]
+pub struct Expanded {
+    rolled: (i32, i32),
+    expanded: (i32, i32),
+}
+
+/// Expands a rolled-up note to `width` × `height` (logical px, without the shadow margin) inside its
+/// monitor's work area, in one go (Memoa 2.0.1). The page used to set the size and then the position
+/// in two calls, each handed on to the window thread, from a measurement taken before the window
+/// grew; a note rolled up at the screen's right edge could stay partly off the screen. Here size and
+/// position are worked out from the window's real outer rectangle and set together, then read back
+/// and corrected once if the note still sticks out. A plain (not async) command, so it runs on the
+/// thread that owns the window.
+#[tauri::command]
+pub fn expand_note_inside(window: WebviewWindow, width: f64, height: f64) -> Result<Expanded, String> {
+    let scale = window.scale_factor().map_err(|e| e.to_string())?;
+
+    let m = (SHADOW * scale).round() as i32;
+
+    let pos = window.outer_position().map_err(|e| e.to_string())?;
+
+    let outer = window.outer_size().map_err(|e| e.to_string())?;
+
+    let note: Span = (
+        pos.x + m,
+        pos.y + m,
+        outer.width as i32 - 2 * m,
+        outer.height as i32 - 2 * m,
+    );
+
+    let area_of = |mon: &tauri::Monitor| MonitorArea {
+        bounds: (
+            mon.position().x,
+            mon.position().y,
+            mon.size().width as i32,
+            mon.size().height as i32,
+        ),
+        work: (
+            mon.work_area().position.x,
+            mon.work_area().position.y,
+            mon.work_area().size.width as i32,
+            mon.work_area().size.height as i32,
+        ),
+    };
+
+    let monitors: Vec<MonitorArea> = window
+        .available_monitors()
+        .unwrap_or_default()
+        .iter()
+        .map(area_of)
+        .collect();
+
+    let fallback = window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| window.primary_monitor().ok().flatten())
+        .map(|mon| area_of(&mon).work);
+
+    let size = (
+        (width * scale).round().max(1.0) as i32,
+        (height * scale).round().max(1.0) as i32,
+    );
+
+    let Some(area) = pick_area(note, &monitors, fallback) else {
+        // No monitor at all: grow in place.
+        set_rect(&window, (note.0 - m, note.1 - m), (size.0 + 2 * m, size.1 + 2 * m))?;
+
+        return Ok(Expanded {
+            rolled: (note.0, note.1),
+            expanded: (note.0, note.1),
+        });
+    };
+
+    let (x, y) = expand_inside((note.0, note.1), size, area);
+
+    set_rect(&window, (x - m, y - m), (size.0 + 2 * m, size.1 + 2 * m))?;
+
+    // Read back what Windows did (a frame or the DPI of another monitor can change it) and put the
+    // note inside once more if it still sticks out.
+    let mut at = (x, y);
+
+    if let (Ok(p), Ok(s)) = (window.outer_position(), window.outer_size()) {
+        let shown = (s.width as i32 - 2 * m, s.height as i32 - 2 * m);
+
+        let fixed = expand_inside((p.x + m, p.y + m), shown, area);
+
+        if fixed != (p.x + m, p.y + m) {
+            set_rect(&window, (fixed.0 - m, fixed.1 - m), (s.width as i32, s.height as i32))?;
+        }
+
+        at = fixed;
+    }
+
+    Ok(Expanded {
+        rolled: (note.0, note.1),
+        expanded: at,
+    })
+}
+
+/// Moves and sizes a window (physical px, outer rectangle) in one step.
+#[cfg(windows)]
+fn set_rect(window: &WebviewWindow, (x, y): (i32, i32), (width, height): (i32, i32)) -> Result<(), String> {
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn SetWindowPos(hwnd: isize, after: isize, x: i32, y: i32, cx: i32, cy: i32, flags: u32) -> i32;
+    }
+
+    const SWP_NOZORDER: u32 = 0x0004;
+
+    const SWP_NOACTIVATE: u32 = 0x0010;
+
+    let hwnd = window.hwnd().map_err(|e| e.to_string())?.0 as isize;
+
+    // SAFETY: a plain Win32 call on this live window, from the thread that owns it; not
+    // SWP_ASYNCWINDOWPOS, so the window has its new place when this returns.
+    let ok = unsafe { SetWindowPos(hwnd, 0, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE) };
+
+    if ok == 0 {
+        return Err("SetWindowPos failed".into());
+    }
+
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn set_rect(window: &WebviewWindow, (x, y): (i32, i32), (width, height): (i32, i32)) -> Result<(), String> {
+    window
+        .set_size(PhysicalSize::new(width.max(1) as u32, height.max(1) as u32))
+        .map_err(|e| e.to_string())?;
+
+    window
+        .set_position(PhysicalPosition::new(x, y))
+        .map_err(|e| e.to_string())
+}
+
 fn clamp_to_monitors(app: &AppHandle, x: i32, y: i32, width: u32) -> (i32, i32) {
     let rect = |m: &tauri::Monitor| {
         (
@@ -650,7 +851,7 @@ fn clamp(x: i32, y: i32, width: u32, monitors: &[Rect], primary: Option<Rect>) -
 
 #[cfg(test)]
 mod tests {
-    use super::{MAX_SHARE_URL, clamp, next_index, share_url};
+    use super::{MAX_SHARE_URL, MonitorArea, ROLLUP_H, ROLLUP_W, TITLE_H, clamp, expand_inside, next_index, pick_area, share_url};
 
     #[test]
     fn share_links_encode_text_and_stay_short() {
@@ -680,6 +881,70 @@ mod tests {
         assert_eq!(next_index(3, Some(1)), Some(2));
 
         assert_eq!(next_index(3, Some(2)), Some(0));
+    }
+
+    fn screen(x: i32, scale: f64) -> MonitorArea {
+        let (w, h) = ((1920.0 * scale) as i32, (1080.0 * scale) as i32);
+
+        MonitorArea {
+            bounds: (x, 0, w, h),
+            work: (x, 0, w, h - (40.0 * scale) as i32),
+        }
+    }
+
+    #[test]
+    fn title_and_rolled_sizes_are_the_2_0_1_ones() {
+        assert_eq!(TITLE_H, 18.0);
+
+        assert_eq!(ROLLUP_H, 20.0);
+
+        assert_eq!(ROLLUP_W, 182.0);
+    }
+
+    #[test]
+    fn right_edge_note_expands_inside_at_every_scale() {
+        for scale in [1.0, 1.25, 1.5, 2.0] {
+            let area = screen(0, scale).work;
+
+            let rolled_w = (182.0 * scale).round() as i32;
+
+            let size = ((260.0 * scale).round() as i32, (240.0 * scale).round() as i32);
+
+            let (x, _) = expand_inside((area.2 - rolled_w, 100), size, area);
+
+            assert_eq!(x + size.0, area.2, "scale {scale}");
+        }
+    }
+
+    #[test]
+    fn picks_the_monitor_holding_the_note_not_its_shadow() {
+        let (left, right) = (screen(0, 1.0), screen(1920, 1.0));
+
+        // The note's right edge on the left screen's edge; only its shadow margin is on the right one.
+        let note = (1920 - 182, 100, 182, 20);
+
+        assert_eq!(pick_area(note, &[right, left], None), Some(left.work));
+    }
+
+    #[test]
+    fn picks_the_nearest_monitor_then_the_fallback() {
+        let (left, right) = (screen(0, 1.0), screen(1920, 1.0));
+
+        assert_eq!(pick_area((6000, 100, 182, 20), &[left, right], None), Some(right.work));
+
+        assert_eq!(
+            pick_area((0, 0, 182, 20), &[], Some(left.work)),
+            Some(left.work)
+        );
+
+        assert_eq!(pick_area((0, 0, 182, 20), &[], None), None);
+    }
+
+    #[test]
+    fn expanding_clamps_on_a_monitor_left_of_the_primary() {
+        let area = (-1280, 0, 1280, 984);
+
+        assert_eq!(expand_inside((-182, 10), (400, 300), area), (-400, 10));
     }
 
     const PRIMARY: (i32, i32, u32, u32) = (0, 0, 1920, 1080);

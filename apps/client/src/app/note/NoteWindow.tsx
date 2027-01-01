@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { emit, listen } from "@tauri-apps/api/event";
-import { currentMonitor, getCurrentWindow, LogicalSize, PhysicalPosition, PhysicalSize } from "@tauri-apps/api/window";
+import {
+  availableMonitors,
+  currentMonitor,
+  getCurrentWindow,
+  LogicalSize,
+  PhysicalPosition,
+  primaryMonitor,
+  type Monitor,
+} from "@tauri-apps/api/window";
 import { isInTable } from "@tiptap/pm/tables";
 import { EditorContent, type JSONContent } from "@tiptap/react";
 import { readText } from "@tauri-apps/plugin-clipboard-manager";
@@ -18,6 +26,7 @@ import { useNoteEditor } from "../../editor/useNoteEditor";
 import {
   archiveNote,
   BatchAction,
+  expandNoteInside,
   FIT,
   Fit,
   hideOthers,
@@ -34,9 +43,30 @@ import {
 } from "../../features/desktop/desktop";
 import { acceleratorFromEvent } from "../../features/desktop/hotkeys";
 import { getWindow, setWindow } from "../../features/desktop/noteWindows";
-import { expandInside, rollUpTo, type Rect } from "../../features/desktop/placement";
+import {
+  expandInside,
+  logicalNoteSize,
+  NEW_NOTE_SIZE,
+  noteRectOf,
+  outside,
+  physicalNoteSize,
+  pickArea,
+  rollUpTo,
+  type MonitorArea,
+  type Rect,
+} from "../../features/desktop/placement";
 import { loadRollMemory, saveRollMemory } from "../../features/desktop/rollMemory";
-import { colorHex, darken, FONT_SIZES, FONTS, PALETTE_NAMES, PAPERS, paperStyle, readableTextColor } from "../../features/notes/colors";
+import {
+  colorHex,
+  darken,
+  FONT_SIZES,
+  FONTS,
+  noteBorderColor,
+  PALETTE_NAMES,
+  PAPERS,
+  paperStyle,
+  readableTextColor,
+} from "../../features/notes/colors";
 import { sinkChecked, taskProgress, uncheckAll, type DocNode } from "../../features/notes/checklist";
 import { textToFill } from "../../features/notes/fill";
 import { copyMarkdown, exportNote, sendNote } from "../../features/notes/markdown";
@@ -67,11 +97,11 @@ type MenuEntry = Command | { label: string; icon: IconName; items: Command[] };
 /** A command that `checked` gives a tick (the note's current color, font or size, or a setting that is on). */
 type Command = MenuItem & { checked?: boolean };
 
-/** Title bar height in logical px; must match TITLE_H in src-tauri/src/windows.rs. */
-const TITLE_H = 26;
+/** Title bar height in logical px (Memoa 2.0.1: 26 → 18); must match TITLE_H in src-tauri/src/windows.rs. */
+const TITLE_H = 18;
 
-/** A rolled-up note's width in logical px; must match ROLLUP_W in src-tauri/src/windows.rs. */
-const ROLLUP_W = 260;
+/** A rolled-up note's width in logical px (Memoa 2.0.1: 260 → 182); must match ROLLUP_W in src-tauri/src/windows.rs. */
+const ROLLUP_W = 182;
 
 /** A rolled-up window's height: the title bar plus the note's 1px border top and bottom; must match ROLLUP_H in windows.rs. */
 const ROLLUP_H = TITLE_H + 2;
@@ -95,6 +125,20 @@ const SHADOW = 8;
 
 /** The shadow margin in physical px, as saved geometry counts. */
 const margin = async () => Math.round(SHADOW * (await getCurrentWindow().scaleFactor()));
+
+/** A monitor's screen and work area as placement.ts takes them. */
+const monitorArea = (m: Monitor): MonitorArea => ({
+  bounds: { x: m.position.x, y: m.position.y, width: m.size.width, height: m.size.height },
+  work: {
+    x: m.workArea.position.x,
+    y: m.workArea.position.y,
+    width: m.workArea.size.width,
+    height: m.workArea.size.height,
+  },
+});
+
+/** Waits for the next painted frame, so the window's new size and place have reached the page. */
+const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 16)));
 
 /** Loads the note, then renders it; closes the window if the note is gone or trashed. */
 export default function NoteWindow({ id }: { id: string }) {
@@ -185,7 +229,9 @@ function NoteView({ note }: { note: Note }) {
 
   const [isMinimized, setIsMinimized] = useState(false);
 
-  const expanded = useRef<PhysicalSize | null>(null);
+  // The expanded note's size in logical px, without the shadow margin (Memoa 2.0.1: logical, so a note
+  // rolled up on one monitor and expanded on another with a different scale keeps its size).
+  const expanded = useRef<{ width: number; height: number } | null>(null);
 
   const dragFrom = useRef<{ x: number; y: number } | null>(null);
 
@@ -308,7 +354,7 @@ function NoteView({ note }: { note: Note }) {
 
     loadReminder();
 
-    void Promise.all([getWindow(id), margin()]).then(([row, m]) => {
+    void Promise.all([getWindow(id), win.scaleFactor()]).then(([row, scale]) => {
       if (!row) {
         return;
       }
@@ -321,7 +367,8 @@ function NoteView({ note }: { note: Note }) {
 
       // Rust already sized the window rolled up or minimized; adopt that state and the saved expanded size.
       if ((row.rolled_up || row.minimized) && row.width !== null && row.height !== null) {
-        expanded.current = new PhysicalSize(row.width + 2 * m, row.height + 2 * m);
+        // The row holds physical px without the margin, saved at this window's scale.
+        expanded.current = { width: row.width / scale, height: row.height / scale };
 
         rolled.current = row.rolled_up;
 
@@ -355,7 +402,7 @@ function NoteView({ note }: { note: Note }) {
     if (next) {
       // A rolled note already holds its expanded size.
       if (!rolled.current) {
-        expanded.current = await win.innerSize();
+        expanded.current = logicalNoteSize(await win.outerSize(), await win.scaleFactor(), SHADOW);
       }
 
       await win.setMinSize(null);
@@ -370,7 +417,7 @@ function NoteView({ note }: { note: Note }) {
       await win.setResizable(true);
 
       if (expanded.current) {
-        await win.setSize(expanded.current);
+        await win.setSize(new LogicalSize(expanded.current.width + 2 * SHADOW, expanded.current.height + 2 * SHADOW));
       }
 
       await win.setMinSize(new LogicalSize(160 + 2 * SHADOW, 120 + 2 * SHADOW));
@@ -380,24 +427,41 @@ function NoteView({ note }: { note: Note }) {
   }
 
   /**
-   * The note's rectangle (without the shadow margin) and its monitor's work area, in physical px;
-   * null when Windows doesn't say which monitor the note is on.
+   * The note's rectangle (without the shadow margin, from the window's outer size) and its monitor's
+   * work area, in physical px. When Windows doesn't say which monitor the note is on, the monitor
+   * that holds most of it, else the nearest one, else the primary one (placement.ts pickArea; Memoa
+   * 2.0.1). Null only when no monitor can be found at all.
    */
   async function notePlace(): Promise<{ note: Rect; area: Rect } | null> {
-    const monitor = await currentMonitor();
+    const [pos, size, m, monitor] = await Promise.all([
+      win.outerPosition(),
+      win.outerSize(),
+      margin(),
+      currentMonitor().catch(() => null),
+    ]);
 
-    if (!monitor) {
-      return null;
+    const note = noteRectOf({ x: pos.x, y: pos.y, width: size.width, height: size.height }, m);
+
+    if (monitor) {
+      return { note, area: monitorArea(monitor).work };
     }
 
-    const [pos, size, m] = await Promise.all([win.outerPosition(), win.innerSize(), margin()]);
+    const [all, primary] = await Promise.all([availableMonitors().catch(() => []), primaryMonitor().catch(() => null)]);
 
-    const { position, size: areaSize } = monitor.workArea;
+    const area = pickArea(note, all.map(monitorArea), primary ? monitorArea(primary) : null);
 
-    return {
-      note: { x: pos.x + m, y: pos.y + m, width: size.width - 2 * m, height: size.height - 2 * m },
-      area: { x: position.x, y: position.y, width: areaSize.width, height: areaSize.height },
-    };
+    return area ? { note, area } : null;
+  }
+
+  /** The size the note expands to (logical px, without the margin): as it was, else as saved, else a new note's. */
+  async function expandedSize() {
+    if (expanded.current) {
+      return expanded.current;
+    }
+
+    const [row, scale] = await Promise.all([getWindow(id), win.scaleFactor()]);
+
+    return row?.width && row.height ? { width: row.width / scale, height: row.height / scale } : NEW_NOTE_SIZE;
   }
 
   async function setRolled(next: boolean) {
@@ -411,16 +475,14 @@ function NoteView({ note }: { note: Note }) {
     }
 
     if (next) {
-      const size = await win.innerSize();
+      const [outer, scale, m] = await Promise.all([win.outerSize(), win.scaleFactor(), margin()]);
 
-      expanded.current = size;
+      expanded.current = logicalNoteSize(outer, scale, SHADOW);
 
       rolled.current = true;
 
       // Keep the expanded size in the row too: a restart rolled up (windows.rs) or "Expand all" comes back to it.
-      const m = await margin();
-
-      await setWindow(id, { width: size.width - 2 * m, height: size.height - 2 * m });
+      await setWindow(id, { width: outer.width - 2 * m, height: outer.height - 2 * m });
 
       // Where it rolls up to, worked out before the window shrinks (placement.ts rollUpTo).
       const place = await notePlace();
@@ -447,34 +509,65 @@ function NoteView({ note }: { note: Note }) {
 
       saveRollMemory(id, null);
     } else {
-      const before = await notePlace();
+      const size = await expandedSize();
+
+      expanded.current = size;
 
       // Resizable first: setSize is unreliable on a non-resizable window.
       await win.setResizable(true);
 
-      if (expanded.current) {
-        await win.setSize(expanded.current);
+      // A note rolled up near the screen's right (or bottom) edge would expand past it. Rust grows it
+      // and moves it inside its monitor's work area in one step (windows.rs expand_note_inside); the
+      // old way, setSize and then setPosition from a measurement taken before the window grew, is
+      // kept only for when that command fails.
+      let memory = await expandNoteInside(size).catch(() => null);
+
+      if (!memory) {
+        const before = await notePlace();
+
+        await win.setSize(new LogicalSize(size.width + 2 * SHADOW, size.height + 2 * SHADOW));
+
+        if (before) {
+          const m = await margin();
+
+          const scale = await win.scaleFactor();
+
+          const to = expandInside(before.note, physicalNoteSize(size, scale), before.area);
+
+          await win.setPosition(new PhysicalPosition(to.x - m, to.y - m));
+
+          memory = { rolled: { x: before.note.x, y: before.note.y }, expanded: { x: to.x, y: to.y } };
+        }
       }
 
       await win.setMinSize(new LogicalSize(160 + 2 * SHADOW, 120 + 2 * SHADOW));
 
       rolled.current = false;
 
-      // A note rolled up near the screen's right (or bottom) edge would expand past it: move it inside
-      // its monitor's work area, and remember where it was, so rolling up takes it back there.
-      if (before && expanded.current) {
-        const m = await margin();
+      // Check what Windows really did once the new size has reached the window (DPI scaling, a frame),
+      // and move the note inside once more if any of it is still off the screen.
+      await nextFrame();
 
-        const size = { width: expanded.current.width - 2 * m, height: expanded.current.height - 2 * m };
+      const after = await notePlace();
 
-        const to = expandInside(before.note, size, before.area);
+      if (after) {
+        const scale = await win.scaleFactor();
 
-        if (to.x !== before.note.x || to.y !== before.note.y) {
+        if (outside(after.note, after.area, Math.max(1, Math.round(scale)))) {
+          const m = await margin();
+
+          const to = expandInside(after.note, after.note, after.area);
+
           await win.setPosition(new PhysicalPosition(to.x - m, to.y - m));
-        }
 
-        saveRollMemory(id, { rolled: { x: before.note.x, y: before.note.y }, expanded: { x: to.x, y: to.y } });
+          if (memory) {
+            memory = { rolled: memory.rolled, expanded: { x: to.x, y: to.y } };
+          }
+        }
       }
+
+      // Remembered, so rolling up takes it back to where it was rolled up (placement.ts rollUpTo).
+      saveRollMemory(id, memory);
     }
 
     setIsRolled(next);
@@ -903,6 +996,13 @@ function NoteView({ note }: { note: Note }) {
     ],
   ];
 
+  // The title box lists the same commands (Memoa 2.0.1), without Color: the box has the swatches.
+  const colorLabel = t("note.color");
+
+  const boxCommands = sections
+    .map((section) => section.filter((entry) => !("items" in entry && entry.label === colorLabel)))
+    .filter((section) => section.length > 0);
+
   // Re-registered every render so the handler sees the current items; capture phase runs before the editor's keys.
   useEffect(() => {
     /** Esc: close whatever is open first (menu, find bar, link box/popup); only in a plain, active note does it roll up. */
@@ -1270,6 +1370,9 @@ function NoteView({ note }: { note: Note }) {
   // The title bar's text and buttons stay readable on any note color.
   const titleTextColor = readableTextColor(titleColor);
 
+  // Memoa 2.0.1: the outline follows the note's own color instead of a gray line.
+  const borderColor = noteBorderColor(noteColor, dark);
+
   const textColor = note.text_color ?? readableTextColor(bodyColor);
 
   // Opacity is a background alpha (ADR 0001), so the text stays readable.
@@ -1277,7 +1380,8 @@ function NoteView({ note }: { note: Note }) {
 
   const lastEdited = formatEdited(note.updated_at);
 
-  const iconButton = "flex size-6 shrink-0 items-center justify-center rounded hover:bg-black/15";
+  // Fits the 18 px title bar (Memoa 2.0.1), with the icons at their usual size.
+  const iconButton = "flex h-4 w-5 shrink-0 items-center justify-center rounded hover:bg-black/15";
 
   // Window buttons show while the mouse is over the note (or while they're switched on), so a small
   // note keeps room for its title. Their commands are also in the note menu.
@@ -1319,7 +1423,7 @@ function NoteView({ note }: { note: Note }) {
           className="size-full cursor-default rounded-full"
           style={{
             backgroundColor: noteColor,
-            border: `1px solid color-mix(in srgb, ${titleTextColor} 25%, transparent)`,
+            border: `1px solid ${borderColor}`,
             boxShadow: "0 2px 6px rgb(0 0 0 / 30%), 0 0 1px rgb(0 0 0 / 20%)",
           }}
           onDoubleClick={() => void setMinimized(false)}
@@ -1342,8 +1446,8 @@ function NoteView({ note }: { note: Note }) {
         style={{
           backgroundColor: `color-mix(in srgb, ${bodyColor} ${alpha}%, transparent)`,
           color: textColor,
-          // Keeps notes of the same color apart when they sit side by side.
-          border: `1px solid color-mix(in srgb, ${textColor} 25%, transparent)`,
+          // A deeper shade of the note's color (Memoa 2.0.1); keeps notes side by side apart, faded with the note.
+          border: `1px solid color-mix(in srgb, ${borderColor} ${alpha}%, transparent)`,
           // Lifts the note off the desktop; fainter as the note gets more transparent.
           boxShadow: shadow
             ? `0 2px 6px rgb(0 0 0 / ${Math.round(alpha * 0.3)}%), 0 0 1px rgb(0 0 0 / ${Math.round(alpha * 0.2)}%)`
@@ -1365,93 +1469,103 @@ function NoteView({ note }: { note: Note }) {
           }}
           onContextMenu={openTitleMenu}
         >
-          <button
-            type="button"
-            className={iconButton}
-            title={t("note.menu")}
-            aria-label={t("note.menu")}
-            aria-haspopup="menu"
-            onClick={openMenu}
-          >
-            <Icon name="menu" />
-          </button>
+          {/* Rolled up, the bar shows only the title (Memoa 2.0.1): double-click or Esc expands it, and a
+              right-click opens the title box with every other command. */}
+          {!isRolled && (
+            <>
+              <button
+                type="button"
+                className={iconButton}
+                title={t("note.menu")}
+                aria-label={t("note.menu")}
+                aria-haspopup="menu"
+                onClick={openMenu}
+              >
+                <Icon name="menu" />
+              </button>
 
-          <button
-            type="button"
-            className={iconButton}
-            title={t("note.newNote")}
-            aria-label={t("note.newNote")}
-            onClick={() => void openBeside()}
-          >
-            <Icon name="plus" />
-          </button>
+              <button
+                type="button"
+                className={iconButton}
+                title={t("note.newNote")}
+                aria-label={t("note.newNote")}
+                onClick={() => void openBeside()}
+              >
+                <Icon name="plus" />
+              </button>
+            </>
+          )}
 
           {/* Hidden, not removed, so the empty bar still drags the note; a rolled-up note keeps it. */}
           <span
             dir="auto"
-            className={`flex-1 truncate px-1 text-xs font-normal ${showTitle || isRolled ? "" : "invisible group-hover:visible"}`}
+            className={`flex-1 truncate px-1 text-xs leading-none font-normal ${showTitle || isRolled ? "" : "invisible group-hover:visible"}`}
           >
             {note.title || t("note.untitled")}
           </span>
 
-          <TaskBadge content={note.content} />
+          {!isRolled && (
+            <>
+              <TaskBadge content={note.content} className="leading-none" />
 
-          {reminder && !isDue && <Icon name="bell" className="size-3 shrink-0 opacity-70" />}
+              {reminder && !isDue && <Icon name="bell" className="size-3 shrink-0 opacity-70" />}
 
-          {locked && (
-            <button
-              type="button"
-              className={iconButton}
-              title={t("note.lockedHint")}
-              aria-label={t("note.unlock")}
-              onClick={toggleLock}
-            >
-              <Icon name="lock" />
-            </button>
+              {locked && (
+                <button
+                  type="button"
+                  className={iconButton}
+                  title={t("note.lockedHint")}
+                  aria-label={t("note.unlock")}
+                  onClick={toggleLock}
+                >
+                  <Icon name="lock" />
+                </button>
+              )}
+
+              {hasFields && (
+                <button
+                  type="button"
+                  className={iconButton}
+                  title={t("fill.open")}
+                  aria-label={t("fill.open")}
+                  onClick={fillIn}
+                >
+                  <Icon name="template" />
+                </button>
+              )}
+
+              <button
+                type="button"
+                className={`${iconButton} ${onTop ? "bg-black/20" : onHover}`}
+                title={t("note.onTop")}
+                aria-label={t("note.onTop")}
+                aria-pressed={onTop}
+                onClick={() => void toggleOnTop()}
+              >
+                <Icon name="pin" />
+              </button>
+
+              <button
+                type="button"
+                className={`${iconButton} ${onHover}`}
+                title={t("note.rollUp")}
+                aria-label={t("note.rollUp")}
+                onClick={() => void setRolled(true)}
+              >
+                <Icon name="up" />
+              </button>
+
+              <button
+                type="button"
+                className={iconButton}
+                title={t("note.close")}
+                aria-label={t("note.close")}
+                onClick={() => void close()}
+              >
+                <Icon name="close" />
+              </button>
+            </>
           )}
-
-          {hasFields && (
-            <button
-              type="button"
-              className={iconButton}
-              title={t("fill.open")}
-              aria-label={t("fill.open")}
-              onClick={fillIn}
-            >
-              <Icon name="template" />
-            </button>
-          )}
-
-          <button
-            type="button"
-            className={`${iconButton} ${onTop ? "bg-black/20" : onHover}`}
-            title={t("note.onTop")}
-            aria-label={t("note.onTop")}
-            aria-pressed={onTop}
-            onClick={() => void toggleOnTop()}
-          >
-            <Icon name="pin" />
-          </button>
-
-          <button
-            type="button"
-            className={`${iconButton} ${isRolled ? "" : onHover}`}
-            title={isRolled ? t("note.expand") : t("note.rollUp")}
-            aria-label={isRolled ? t("note.expand") : t("note.rollUp")}
-            onClick={() => void setRolled(!isRolled)}
-          >
-            <Icon name={isRolled ? "down" : "up"} />
-          </button>
-
-          <button
-            type="button"
-            className={iconButton}
-            title={t("note.close")}
-            aria-label={t("note.close")}
-            onClick={() => void close()}
-          >
-            <Icon name="close" />
-          </button>
         </div>
 
         {!isRolled && titleMenuOpen && (
@@ -1460,11 +1574,7 @@ function NoteView({ note }: { note: Note }) {
             top={TITLE_H + 4}
             onClose={closeTitleMenu}
             onPreview={setPreviewColor}
-            onMore={() => {
-              setTitleMenuOpen(false);
-
-              openMenu();
-            }}
+            commands={boxCommands}
           />
         )}
 
