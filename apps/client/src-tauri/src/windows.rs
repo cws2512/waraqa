@@ -658,14 +658,21 @@ fn clamp_axis(value: i32, low: i32, high: i32) -> i32 {
     value.min(high).max(low)
 }
 
-/// Where a rolled-up note at `(x, y)` goes when it expands to `(width, height)`: its corner stays,
-/// unless the note would leave `area`; then it moves inside, lined up with the edge it would cross.
-/// Same as expandInside in placement.ts.
-fn expand_inside((x, y): (i32, i32), (width, height): (i32, i32), (ax, ay, aw, ah): Span) -> (i32, i32) {
+/// `(x, y)` for a note of `(width, height)` slid inside `area` as little as needed, lined up with the
+/// edge it would cross. Same as keepInside in placement.ts.
+fn keep_inside((x, y): (i32, i32), (width, height): (i32, i32), (ax, ay, aw, ah): Span) -> (i32, i32) {
     (
         clamp_axis(x, ax, ax + aw - width),
         clamp_axis(y, ay, ay + ah - height),
     )
+}
+
+/// Where a note at `note` goes when it changes to `(width, height)` with its top-right corner held
+/// still (Memoa 2.0.2): the right edge and the top stay, then it is kept inside `area` (left when it
+/// would cross the left edge, up when it would run below the bottom). Same as anchorTopRight in
+/// placement.ts.
+fn anchor_top_right((x, y, w, _): Span, (width, height): (i32, i32), area: Span) -> (i32, i32) {
+    keep_inside((x + w - width, y), (width, height), area)
 }
 
 /// Where the note sat rolled up and where it went when it expanded (physical px, without the
@@ -676,8 +683,8 @@ pub struct Expanded {
     expanded: (i32, i32),
 }
 
-/// Expands a rolled-up note to `width` × `height` (logical px, without the shadow margin) inside its
-/// monitor's work area, in one go (Memoa 2.0.1). The page used to set the size and then the position
+/// Expands a rolled-up note to `width` × `height` (logical px, without the shadow margin) about its
+/// top-right corner (Memoa 2.0.2) and inside its monitor's work area, in one go (Memoa 2.0.1). The page used to set the size and then the position
 /// in two calls, each handed on to the window thread, from a measurement taken before the window
 /// grew; a note rolled up at the screen's right edge could stay partly off the screen. Here size and
 /// position are worked out from the window's real outer rectangle and set together, then read back
@@ -735,16 +742,18 @@ pub fn expand_note_inside(window: WebviewWindow, width: f64, height: f64) -> Res
     );
 
     let Some(area) = pick_area(note, &monitors, fallback) else {
-        // No monitor at all: grow in place.
-        set_rect(&window, (note.0 - m, note.1 - m), (size.0 + 2 * m, size.1 + 2 * m))?;
+        // No monitor at all: grow about the top-right corner, with nothing to keep it inside.
+        let at = (note.0 + note.2 - size.0, note.1);
+
+        set_rect(&window, (at.0 - m, at.1 - m), (size.0 + 2 * m, size.1 + 2 * m))?;
 
         return Ok(Expanded {
             rolled: (note.0, note.1),
-            expanded: (note.0, note.1),
+            expanded: at,
         });
     };
 
-    let (x, y) = expand_inside((note.0, note.1), size, area);
+    let (x, y) = anchor_top_right(note, size, area);
 
     set_rect(&window, (x - m, y - m), (size.0 + 2 * m, size.1 + 2 * m))?;
 
@@ -755,7 +764,7 @@ pub fn expand_note_inside(window: WebviewWindow, width: f64, height: f64) -> Res
     if let (Ok(p), Ok(s)) = (window.outer_position(), window.outer_size()) {
         let shown = (s.width as i32 - 2 * m, s.height as i32 - 2 * m);
 
-        let fixed = expand_inside((p.x + m, p.y + m), shown, area);
+        let fixed = keep_inside((p.x + m, p.y + m), shown, area);
 
         if fixed != (p.x + m, p.y + m) {
             set_rect(&window, (fixed.0 - m, fixed.1 - m), (s.width as i32, s.height as i32))?;
@@ -768,6 +777,24 @@ pub fn expand_note_inside(window: WebviewWindow, width: f64, height: f64) -> Res
         rolled: (note.0, note.1),
         expanded: at,
     })
+}
+
+/// Rolls this note window up to its title bar with the note's top-left corner at `(x, y)` (physical
+/// px, without the shadow margin), size and place in one step (Memoa 2.0.2). The page works out
+/// `(x, y)` about the note's top-right corner (placement.ts rollUpTo); setting the size and then the
+/// position in two calls would show the note shrinking toward its left side before it jumps right.
+#[tauri::command]
+pub fn roll_up_note_at(window: WebviewWindow, x: i32, y: i32) -> Result<(), String> {
+    let scale = window.scale_factor().map_err(|e| e.to_string())?;
+
+    let m = (SHADOW * scale).round() as i32;
+
+    let size = (
+        (ROLLUP_W * scale).round() as i32 + 2 * m,
+        (ROLLUP_H * scale).round() as i32 + 2 * m,
+    );
+
+    set_rect(&window, (x - m, y - m), size)
 }
 
 /// Moves and sizes a window (physical px, outer rectangle) in one step.
@@ -851,7 +878,10 @@ fn clamp(x: i32, y: i32, width: u32, monitors: &[Rect], primary: Option<Rect>) -
 
 #[cfg(test)]
 mod tests {
-    use super::{MAX_SHARE_URL, MonitorArea, ROLLUP_H, ROLLUP_W, TITLE_H, clamp, expand_inside, next_index, pick_area, share_url};
+    use super::{
+        MAX_SHARE_URL, MonitorArea, ROLLUP_H, ROLLUP_W, TITLE_H, anchor_top_right, clamp, keep_inside, next_index,
+        pick_area, share_url,
+    };
 
     #[test]
     fn share_links_encode_text_and_stay_short() {
@@ -910,10 +940,65 @@ mod tests {
 
             let size = ((260.0 * scale).round() as i32, (240.0 * scale).round() as i32);
 
-            let (x, _) = expand_inside((area.2 - rolled_w, 100), size, area);
+            let (x, _) = anchor_top_right((area.2 - rolled_w, 100, rolled_w, 20), size, area);
 
             assert_eq!(x + size.0, area.2, "scale {scale}");
         }
+    }
+
+    /// Memoa 2.0.2: expanding and rolling up hold the top-right corner still, at the left edge, in
+    /// the middle and at the right edge, at 100, 125, 150 and 200 %.
+    #[test]
+    fn expanding_and_rolling_up_keep_the_top_right_corner() {
+        for scale in [1.0, 1.25, 1.5, 2.0] {
+            let area = screen(0, scale).work;
+
+            let rolled = ((182.0 * scale).round() as i32, (20.0 * scale).round() as i32);
+
+            let size = ((260.0 * scale).round() as i32, (240.0 * scale).round() as i32);
+
+            let y = (100.0 * scale).round() as i32;
+
+            for (where_, x) in [("left", area.0), ("middle", area.2 / 2), ("right", area.2 - rolled.0)] {
+                let note = (x, y, rolled.0, rolled.1);
+
+                let (ex, ey) = anchor_top_right(note, size, area);
+
+                assert_eq!(ey, y, "{where_} at {scale}");
+
+                if where_ == "left" {
+                    // Widening to the left would leave the screen: it stops at the left edge.
+                    assert_eq!(ex, area.0, "{where_} at {scale}");
+                } else {
+                    assert_eq!(ex + size.0, x + rolled.0, "{where_} at {scale}");
+                }
+
+                assert!(ex >= area.0 && ex + size.0 <= area.0 + area.2, "{where_} at {scale}");
+
+                // Rolling up again about the expanded note's top-right corner.
+                let (rx, ry) = anchor_top_right((ex, ey, size.0, size.1), rolled, area);
+
+                assert_eq!((rx + rolled.0, ry), (ex + size.0, ey), "{where_} at {scale}");
+            }
+        }
+    }
+
+    #[test]
+    fn expanding_near_the_bottom_moves_up() {
+        let area = screen(0, 1.0).work;
+
+        let (x, y) = anchor_top_right((900, area.3 - 20, 182, 20), (260, 240), area);
+
+        assert_eq!((x + 260, y + 240), (900 + 182, area.3));
+    }
+
+    #[test]
+    fn the_check_after_expanding_slides_a_note_back_inside() {
+        let area = screen(0, 1.0).work;
+
+        assert_eq!(keep_inside((1920 - 182, 100), (260, 240), area), (1920 - 260, 100));
+
+        assert_eq!(keep_inside((300, 100), (260, 240), area), (300, 100));
     }
 
     #[test]
@@ -944,7 +1029,9 @@ mod tests {
     fn expanding_clamps_on_a_monitor_left_of_the_primary() {
         let area = (-1280, 0, 1280, 984);
 
-        assert_eq!(expand_inside((-182, 10), (400, 300), area), (-400, 10));
+        assert_eq!(anchor_top_right((-182, 10, 182, 20), (400, 300), area), (-400, 10));
+
+        assert_eq!(anchor_top_right((-1250, 10, 182, 20), (400, 300), area), (-1280, 10));
     }
 
     const PRIMARY: (i32, i32, u32, u32) = (0, 0, 1920, 1080);

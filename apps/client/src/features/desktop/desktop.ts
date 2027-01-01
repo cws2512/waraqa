@@ -441,13 +441,21 @@ const Corner = z.tuple([z.number(), z.number()]);
 const Expanded = z.object({ rolled: Corner, expanded: Corner });
 
 /**
- * Expands this rolled-up note window to `size` (logical px, without the shadow margin) inside its
- * monitor's work area, size and place in one step on the window's own thread (windows.rs
- * expand_note_inside, Memoa 2.0.1). Gives where the note sat rolled up and where it went (physical
- * px, without the margin).
+ * Expands this rolled-up note window to `size` (logical px, without the shadow margin) about its
+ * top-right corner (Memoa 2.0.2) and inside its monitor's work area, size and place in one step on
+ * the window's own thread (windows.rs expand_note_inside, Memoa 2.0.1). Gives where the note sat
+ * rolled up and where it went (physical px, without the margin).
  */
 export async function expandNoteInside(size: { width: number; height: number }) {
   const r = Expanded.parse(await invoke("expand_note_inside", { width: size.width, height: size.height }));
 
   return { rolled: { x: r.rolled[0], y: r.rolled[1] }, expanded: { x: r.expanded[0], y: r.expanded[1] } };
+}
+
+/**
+ * Rolls this note window up to its title bar with the note's top-left corner at `at` (physical px,
+ * without the shadow margin), size and place in one step (windows.rs roll_up_note_at, Memoa 2.0.2).
+ */
+export async function rollUpNoteAt(at: { x: number; y: number }) {
+  await invoke("roll_up_note_at", { x: Math.round(at.x), y: Math.round(at.y) });
 }

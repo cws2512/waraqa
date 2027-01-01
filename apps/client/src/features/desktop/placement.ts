@@ -163,23 +163,37 @@ export function gridLayout(
 }
 
 /**
- * Where an expanded note goes when a rolled-up note grows back to `size` (Memoa 2.0). The top-left
- * corner stays, unless the note would leave the work area: then it moves inside, lined up with the
- * edge it would cross (a note rolled up at the right edge expands leftwards). Physical px, `area`
- * may start at negative coordinates (a monitor left of or above the primary one).
+ * `r` slid inside the work area `area` as little as needed, lined up with the edge it would cross; a
+ * note wider (or taller) than the area stays at its left (or top) edge. Physical px, `area` may start
+ * at negative coordinates (a monitor left of or above the primary one).
  */
-export function expandInside(rolled: Rect, size: { width: number; height: number }, area: Rect): Rect {
+export function keepInside(r: Rect, area: Rect): Rect {
   return {
-    x: clamp(rolled.x, area.x, area.x + area.width - size.width),
-    y: clamp(rolled.y, area.y, area.y + area.height - size.height),
-    width: size.width,
-    height: size.height,
+    x: clamp(r.x, area.x, area.x + area.width - r.width),
+    y: clamp(r.y, area.y, area.y + area.height - r.height),
+    width: r.width,
+    height: r.height,
   };
 }
 
-/** True when the note's right edge is at the work area's right edge, give or take `tolerance` px. */
-export function atRightEdge(r: Rect, area: Rect, tolerance: number): boolean {
-  return Math.abs(r.x + r.width - (area.x + area.width)) <= tolerance;
+/**
+ * A note that changes to `size` with its top-right corner held still (Memoa 2.0.2): the right edge
+ * (`x + width`) and the top (`y`) stay, so it grows or shrinks on the left and at the bottom. Slid
+ * inside `area` when it would leave it: right, left when it would cross the left edge, and up when
+ * it would run below the bottom. Used for rolling up and for expanding, so both turn about the same
+ * corner. Same as anchor_top_right in src-tauri/src/windows.rs.
+ */
+export function anchorTopRight(from: Rect, size: { width: number; height: number }, area: Rect): Rect {
+  return keepInside({ x: from.x + from.width - size.width, y: from.y, width: size.width, height: size.height }, area);
+}
+
+/**
+ * Where a rolled-up note goes when it grows back to `size`: its top-right corner stays (Memoa
+ * 2.0.2), so it widens to the left, then it is kept inside the work area (placement.ts
+ * anchorTopRight).
+ */
+export function expandInside(rolled: Rect, size: { width: number; height: number }, area: Rect): Rect {
+  return anchorTopRight(rolled, size, area);
 }
 
 /**
@@ -189,10 +203,11 @@ export function atRightEdge(r: Rect, area: Rect, tolerance: number): boolean {
 export type RollMemory = { rolled: { x: number; y: number }; expanded: { x: number; y: number } };
 
 /**
- * Where a note rolls up to. Back to where it was rolled up before, if it expanded from there and
- * hasn't been dragged since (`memory.expanded` is still its place); a note the user moved forgets
- * that. Otherwise the top-left corner stays, except that a note touching the work area's right edge
- * keeps its right edge there, since rolling up makes it narrower from the right.
+ * Where a note rolls up to: its top-right corner stays (Memoa 2.0.2), so it gets narrower from the
+ * left. One exception: when expanding had to slide the note inside the screen (so its corner moved)
+ * and it hasn't been dragged since (`memory.expanded` is still its place), it goes back to where it
+ * was rolled up, so expanding and rolling up again leave it where it was. A note the user moved
+ * forgets that.
  */
 export function rollUpTo(
   expanded: Rect,
@@ -209,11 +224,9 @@ export function rollUpTo(
     return memory.rolled;
   }
 
-  if (atRightEdge(expanded, area, tolerance)) {
-    return { x: area.x + area.width - rolledSize.width, y: expanded.y };
-  }
+  const to = anchorTopRight(expanded, rolledSize, area);
 
-  return { x: expanded.x, y: expanded.y };
+  return { x: to.x, y: to.y };
 }
 
 /** A monitor's whole screen and its work area (without the taskbar), in physical px. */

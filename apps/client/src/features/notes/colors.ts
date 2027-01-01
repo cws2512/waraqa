@@ -1,16 +1,16 @@
 /**
  * Preset note colors. A note stores the name (so dark mode can swap in DARK_PALETTE) or a custom "#rrggbb".
- * Memoa 2.0 made them one step more vivid (halfway to the "bright" set) while dark text keeps at least
- * 9.8:1 contrast on each. The Android widget keeps a copy (NotesWidgetService.kt PALETTE); a test checks
- * that both match.
+ * Memoa 2.0.2 made them clearly more vivid, like sticky-note paper: white stays, gray stays neutral,
+ * and dark text keeps at least WCAG AA (4.5:1) on each color and on its title bar shade (colors.test.ts).
+ * The Android widget keeps a copy (NotesWidgetService.kt PALETTE); a test checks that both match.
  */
 export const PALETTE = {
-  yellow: "#ffea84",
-  green: "#b4eaa6",
-  blue: "#b0d6ff",
-  pink: "#ffb8d4",
-  purple: "#d4bdff",
-  orange: "#ffc681",
+  yellow: "#ffdc2e",
+  green: "#7fdc5a",
+  blue: "#5eb4ff",
+  pink: "#ff7fb3",
+  purple: "#b08cff",
+  orange: "#ff9d3a",
   gray: "#d5d5d5",
   white: "#ffffff",
 } as const;
@@ -72,13 +72,14 @@ const PALETTE_SETS: Record<PaletteSet, Record<PaletteName, string>> = {
     gray: "#eeeeee",
     white: "#ffffff",
   },
+  // Memoa 2.0.2: still a step more vivid than the standard set.
   bright: {
-    yellow: "#ffe066",
-    green: "#9be38a",
-    blue: "#94c9ff",
-    pink: "#ff9ec4",
-    purple: "#c4a6ff",
-    orange: "#ffb35c",
+    yellow: "#ffd400",
+    green: "#5fd43a",
+    blue: "#3aa3ff",
+    pink: "#ff6ea9",
+    purple: "#9a6cff",
+    orange: "#ff8a1f",
     gray: "#c8c8c8",
     white: "#ffffff",
   },
