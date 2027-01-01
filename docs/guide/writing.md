@@ -36,11 +36,14 @@ You can also type a few characters and the note formats them for you:
 
 | Type | You get |
 |---|---|
-| `- ` or `* ` at the start of a line | a bullet list |
 | `1. ` | a numbered list |
 | `[] ` | a checklist item |
 | `# `, `## ` | a heading |
 | `**word**` | **bold** |
+
+`- `, `* ` and `+ ` at the start of a line stay as you typed them, so you can write dashes and
+asterisks as plain text. For a bullet list, use the bullet button in the formatting bar or
+`Ctrl+Shift+8`.
 
 **Wrap a word:** select it and type `'`, `"`, `(`, `[`, `{` or `<`. The pair goes around the word
 instead of replacing it, and the word stays selected, so you can add another pair. A backtick

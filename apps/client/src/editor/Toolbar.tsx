@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
 import { colorHex, EXTRA_COLORS, FONT_SIZES, FONTS, PALETTE_NAMES, readableTextColor } from "../features/notes/colors";
 import type { Note, NotePatch } from "../features/notes/notes";
@@ -8,6 +8,7 @@ import type { Key } from "../i18n";
 import { Icon, type IconName } from "../lib/Icon";
 import { ALIGNS, applyBlockStyle, blockStyleAt, DEFAULT_LINE_HEIGHT, LINE_HEIGHTS } from "./blockStyle";
 import { isMobile } from "../lib/platform";
+import { openColorPicker } from "./colorPicker";
 import { pickImage } from "./image";
 import { insertSum, sumAbove } from "./tableSum";
 
@@ -71,6 +72,8 @@ export function Toolbar({
   }, [linkOpen, onLinkOpenChange]);
 
   const [styleOpen, setStyleOpen] = useState(false);
+
+  const textColorInput = useRef<HTMLInputElement>(null);
 
   // The color row can close (or the bar hide) under the mouse, with no mouseleave to end the preview.
   useEffect(() => {
@@ -281,21 +284,36 @@ export function Toolbar({
         chain().toggleHighlight({ color: HIGHLIGHT }).run(),
       )}
 
-      <label
-        title={t("fmt.textColor")}
-        className={`relative flex shrink-0 cursor-pointer items-center justify-center rounded font-bold hover:bg-current/15 ${SIZE}`}
-        onMouseDown={(e) => e.preventDefault()}
-      >
-        <span style={{ borderBottom: `3px solid ${active.color}` }}>A</span>
+      {/*
+        Text color: a plain button that opens a hidden color input (Memoa 2.0.3). The input used to lie over the
+        button, but a color input keeps its own width in WebView2, so it reached over the align button next to it.
+        The wrapper clips it and it takes no pointer events, so only this button's own box opens the picker.
+      */}
+      <span className="relative inline-flex shrink-0 overflow-hidden">
+        <button
+          type="button"
+          title={t("fmt.textColor")}
+          aria-label={t("fmt.textColor")}
+          // Keep the editor selection, like the other buttons.
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => openColorPicker(textColorInput.current)}
+          className={`inline-flex shrink-0 items-center justify-center rounded px-0.5 font-bold leading-none hover:bg-current/15 ${SIZE}`}
+        >
+          <span aria-hidden="true" style={{ borderBottom: `3px solid ${active.color}` }}>
+            A
+          </span>
+        </button>
 
         <input
+          ref={textColorInput}
           type="color"
-          aria-label={t("fmt.textColor")}
+          tabIndex={-1}
+          aria-hidden="true"
           value={active.color}
           onChange={(e) => chain().setColor(e.target.value).run()}
-          className="absolute inset-0 cursor-pointer opacity-0"
+          className="pointer-events-none absolute start-0 bottom-0 size-px border-0 p-0 opacity-0"
         />
-      </label>
+      </span>
 
       {button(<Icon name={alignIcon} className={iconSize} />, `fmt.align.${nextAlign}`, false, () =>
         chain()
