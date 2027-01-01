@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { getVersion } from "@tauri-apps/api/app";
 import { open } from "@tauri-apps/plugin-dialog";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { onChange } from "../../lib/events";
 import { isMobile } from "../../lib/platform";
 import { acceleratorFromEvent, useHotkeyFailures } from "../desktop/hotkeys";
+import { AiSection } from "../ai/AiSection";
 import { BackupSection } from "../backup/BackupSection";
 import { listGroups, type Group } from "../groups/groups";
 import { SyncSection } from "../sync/SyncSection";
@@ -34,6 +36,15 @@ export function SettingsView() {
   const failed = useHotkeyFailures((s) => s.failed);
 
   const [autostart, setAutostart] = useState<boolean | null>(null);
+
+  // Settings ends with the app's version (package.json, tauri.conf.json and Cargo.toml say the same).
+  const [version, setVersion] = useState("");
+
+  useEffect(() => {
+    void getVersion()
+      .then(setVersion)
+      .catch(() => undefined);
+  }, []);
 
   // For the Quick Inbox group choice (Windows only).
   const [groups, setGroups] = useState<Group[]>([]);
@@ -330,6 +341,9 @@ export function SettingsView() {
 
       <SyncSection />
 
+      {/* The 127.0.0.1 endpoint exists on Windows only. */}
+      {!isMobile && <AiSection />}
+
       <TagsSection />
 
       <TemplatesSection />
@@ -381,6 +395,12 @@ export function SettingsView() {
             </p>
           ))}
         </section>
+      )}
+
+      {version && (
+        <p dir="ltr" className="text-center text-xs text-gray-400">
+          {t("settings.version", { version })}
+        </p>
       )}
     </div>
   );

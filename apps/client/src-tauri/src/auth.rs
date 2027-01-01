@@ -9,7 +9,9 @@
 use std::io::{Read, Write};
 #[cfg(desktop)]
 use std::net::{TcpListener, TcpStream};
-use std::time::{Duration, Instant};
+#[cfg(desktop)]
+use std::time::Instant;
+use std::time::{Duration, SystemTime};
 
 use keyring_core::Entry;
 use serde::Deserialize;
@@ -44,8 +46,12 @@ const AUTHORIZE: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 
 const TOKEN: &str = "https://oauth2.googleapis.com/token";
 
-/// Only the app's own hidden folder in Drive, plus who signed in (for the account name).
-const SCOPES: &str = "https://www.googleapis.com/auth/drive.appdata openid email";
+/// The app's own hidden folder in Drive (sync), who signed in (for the account name), and, since
+/// Memoa 2.0.4, `drive.file`: only files and folders the app made itself, for the AI mirror folder
+/// (features/ai/mirror.ts). Never the whole Drive. Sync needs only `drive.appdata`: if Google's
+/// consent screen leaves `drive.file` unticked, sync works as before and the mirror asks again.
+const SCOPES: &str =
+    "https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/drive.file openid email";
 
 /// Android: Google's custom-scheme redirect for Android clients is the package name.
 #[cfg(mobile)]
@@ -72,8 +78,10 @@ const OFFLINE: &str = "offline";
 
 #[derive(Default)]
 pub struct Auth {
-    /// Also serializes refreshes, so two callers never redeem the same refresh token at once.
-    access: Mutex<Option<(String, Instant)>>,
+    /// Also serializes refreshes, so two callers never redeem the same refresh token at once. The
+    /// expiry is wall-clock time: Android's monotonic clock stands still while the phone sleeps, so
+    /// a token kept by `Instant` looked valid for hours after it had expired (Memoa 2.0.4).
+    access: Mutex<Option<(String, SystemTime)>>,
     /// Android: where the next sign-in deep link goes while a sign-in is waiting for it.
     #[cfg(mobile)]
     reply: std::sync::Mutex<Option<std::sync::mpsc::Sender<Url>>>,
@@ -228,14 +236,14 @@ async fn redeem(form: &[(&str, &str)]) -> Result<TokenReply, String> {
     Err(err.error_description.unwrap_or(err.error))
 }
 
-fn keep(slot: &mut Option<(String, Instant)>, reply: &TokenReply) -> Result<(), String> {
+fn keep(slot: &mut Option<(String, SystemTime)>, reply: &TokenReply) -> Result<(), String> {
     if let Some(refresh) = &reply.refresh_token {
         save_refresh(refresh)?;
     }
 
     *slot = Some((
         reply.access_token.clone(),
-        Instant::now() + Duration::from_secs(reply.expires_in),
+        SystemTime::now() + Duration::from_secs(reply.expires_in),
     ));
 
     Ok(())
@@ -350,6 +358,8 @@ pub async fn auth_sign_in(
         .append_pair("code_challenge_method", "S256")
         .append_pair("state", &state)
         .append_pair("access_type", "offline")
+        // Signing in again to allow the mirror keeps what was allowed before.
+        .append_pair("include_granted_scopes", "true")
         .append_pair("prompt", "consent select_account");
 
     app.opener()
@@ -401,6 +411,11 @@ pub async fn auth_sign_in(
     reply.id_token.ok_or_else(|| "no id_token".into())
 }
 
+/// A kept access token is used until a minute before it expires.
+fn still_valid(expires: SystemTime, now: SystemTime) -> bool {
+    expires > now + Duration::from_secs(60)
+}
+
 /// A valid access token for Google Drive, refreshed when needed (`force` after a 401).
 #[tauri::command]
 pub async fn auth_token(auth: State<'_, Auth>, force: bool) -> Result<String, String> {
@@ -410,7 +425,7 @@ pub async fn auth_token(auth: State<'_, Auth>, force: bool) -> Result<String, St
 
     if let Some((token, expires)) = slot.as_ref()
         && !force
-        && *expires > Instant::now() + Duration::from_secs(60)
+        && still_valid(*expires, SystemTime::now())
     {
         return Ok(token.clone());
     }
@@ -465,6 +480,17 @@ pub fn auth_signed_in() -> Result<bool, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_token_counts_as_expired_a_minute_early() {
+        let now = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
+
+        assert!(still_valid(now + Duration::from_secs(61), now));
+
+        assert!(!still_valid(now + Duration::from_secs(60), now));
+
+        assert!(!still_valid(now - Duration::from_secs(1), now));
+    }
 
     #[test]
     fn says_offline_when_google_cannot_be_reached() {

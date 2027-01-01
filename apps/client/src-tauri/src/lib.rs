@@ -1,3 +1,5 @@
+#[cfg(desktop)]
+mod ai;
 mod auth;
 #[cfg(any(test, target_os = "android"))]
 mod background;
@@ -24,6 +26,15 @@ const AUTOSTART_ARG: &str = "--autostart";
 fn context() -> tauri::Context {
     tauri::generate_context!()
 }
+
+/// The AI interface's state (desktop only; Android has no endpoint and stays without one).
+#[cfg(desktop)]
+fn ai_state() -> ai::Ai {
+    ai::Ai::default()
+}
+
+#[cfg(mobile)]
+fn ai_state() {}
 
 #[tauri::command]
 fn quit(app: tauri::AppHandle) {
@@ -77,6 +88,7 @@ pub fn run() {
         .manage(auth::Auth::default())
         .manage(crypto::Keys::default())
         .manage(drive::Drive::default())
+        .manage(ai_state())
         .plugin(
             tauri_plugin_sql::Builder::default()
                 .add_migrations(migrations::DB_URL, migrations::all())
@@ -126,6 +138,18 @@ pub fn run() {
             windows::expand_note_inside,
             #[cfg(desktop)]
             windows::roll_up_note_at,
+            #[cfg(desktop)]
+            ai::ai_start,
+            #[cfg(desktop)]
+            ai::ai_stop,
+            #[cfg(desktop)]
+            ai::ai_endpoint,
+            #[cfg(desktop)]
+            ai::ai_token,
+            #[cfg(desktop)]
+            ai::ai_new_token,
+            #[cfg(desktop)]
+            ai::ai_respond,
             auth::auth_sign_in,
             auth::auth_token,
             auth::auth_sign_out,
@@ -137,6 +161,7 @@ pub fn run() {
             crypto::crypto_decrypt,
             crypto::crypto_forget,
             drive::drive_fetch,
+            drive::drive_interrupt,
             share::take_incoming,
             #[cfg(desktop)]
             jumplist::take_launch,
@@ -190,6 +215,23 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            // Android: the app came back from, or went to, the background. The page syncs at once on
+            // coming back (app/mobile/controller.ts); visibilitychange alone isn't always sent.
+            #[cfg(mobile)]
+            {
+                use tauri::Emitter;
+
+                match event {
+                    tauri::WindowEvent::Resumed => {
+                        let _ = window.emit("app-resumed", ());
+                    }
+                    tauri::WindowEvent::Suspended => {
+                        let _ = window.emit("app-suspended", ());
+                    }
+                    _ => {}
+                }
+            }
+
             // Closing the manager hides it to the tray: its page runs the desktop controller.
             if let tauri::WindowEvent::CloseRequested { api, .. } = event
                 && window.label() == "main"

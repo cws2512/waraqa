@@ -43,7 +43,8 @@ import { SettingsView } from "../../features/settings/SettingsView";
 import { saveDevice, useSettings, useT, type Template } from "../../features/settings/settings";
 import { ConflictBanner } from "../../features/sync/ConflictBanner";
 import { SyncStatusLine } from "../../features/sync/SyncSection";
-import { syncNow, useSyncStatus } from "../../features/sync/sync";
+import { MobileSyncLine } from "../../features/sync/MobileSyncLine";
+import { resumeSync, useSyncStatus } from "../../features/sync/sync";
 import { TagChips } from "../../features/tags/TagEditor";
 import type { Tag } from "../../features/tags/tags";
 import { ConfirmButton } from "../../lib/ConfirmButton";
@@ -142,7 +143,8 @@ function PullToSync({ className, children }: { className: string; children: Reac
       }
     });
 
-    syncNow();
+    // Also forgets the back-off and cuts short a round stuck on a dead connection.
+    resumeSync();
   }
 
   const shown = waiting ? PULL_TRIGGER : distance;
@@ -568,6 +570,8 @@ export default function MobileApp() {
           </ConfirmButton>
         )}
       </header>
+
+      <MobileSyncLine />
 
       <PullToSync className="min-h-0 flex-1 overflow-auto p-3">
         {screen.kind === "settings" && <SettingsView />}

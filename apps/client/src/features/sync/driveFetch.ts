@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { z } from "zod";
-import { TimedOut } from "../../sync/transport/transport";
+import { Interrupted, TimedOut } from "../../sync/transport/transport";
 
 const Reply = z.object({
   status: z.number().int(),
@@ -20,7 +20,7 @@ export const driveFetch: typeof globalThis.fetch = async (input, init = {}) => {
       body: typeof init.body === "string" ? init.body : null,
     });
   } catch (e) {
-    throw e === "timeout" ? new TimedOut() : new Error(String(e));
+    throw e === "timeout" ? new TimedOut() : e === "interrupted" ? new Interrupted() : new Error(String(e));
   }
 
   const { status, headers, body } = Reply.parse(raw);

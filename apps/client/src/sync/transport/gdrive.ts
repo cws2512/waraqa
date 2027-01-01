@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Offline, RetryLater, TimedOut, type CloudFile, type Transport } from "./transport";
+import { Interrupted, Offline, RetryLater, TimedOut, type CloudFile, type Transport } from "./transport";
 
 const API = "https://www.googleapis.com/drive/v3/files";
 
@@ -79,7 +79,7 @@ export function googleDriveTransport({ fetch, token, onSkew }: GoogleDriveOption
       res = await send().catch(async (e: unknown) => {
         // Phones drop connections often (waking up, switching Wi-Fi/mobile): try once more, unless it's an
         // upload without a reserved id, as the first one may have landed.
-        if (e instanceof TimedOut || !repeatable) {
+        if (e instanceof TimedOut || e instanceof Interrupted || !repeatable) {
           throw e;
         }
 
@@ -88,7 +88,7 @@ export function googleDriveTransport({ fetch, token, onSkew }: GoogleDriveOption
         return send();
       });
     } catch (e) {
-      throw e instanceof TimedOut ? e : new Offline(e);
+      throw e instanceof TimedOut || e instanceof Interrupted ? e : new Offline(e);
     }
 
     const date = res.headers.get("Date");

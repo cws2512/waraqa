@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { TimedOut } from "../../sync/transport/transport";
+import { Interrupted, TimedOut } from "../../sync/transport/transport";
 import { driveFetch } from "./driveFetch";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
@@ -51,6 +51,12 @@ describe("driveFetch", () => {
     expect(lost).not.toBeInstanceOf(TimedOut);
 
     expect(lost).toEqual(new Error("connection reset"));
+  });
+
+  it("tells a request the app cut short (back from the background) from a failure", async () => {
+    invoke.mockRejectedValue("interrupted");
+
+    await expect(driveFetch(URL)).rejects.toBeInstanceOf(Interrupted);
   });
 
   it("passes the request on", async () => {

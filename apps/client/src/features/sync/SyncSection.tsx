@@ -1,3 +1,4 @@
+import { MirrorSection } from "../ai/MirrorSection";
 import { useEffect, useState } from "react";
 import { ConfirmButton } from "../../lib/ConfirmButton";
 import { Icon } from "../../lib/Icon";
@@ -196,6 +197,8 @@ export function SyncSection() {
 
             {t("sync.notifyRemote")}
           </label>
+
+          <MirrorSection />
 
           <DevicesSection />
 

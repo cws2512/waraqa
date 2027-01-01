@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { googleDriveTransport } from "./gdrive";
-import { nextDelay, Offline, pollDelay, RetryLater, TimedOut } from "./transport";
+import { Interrupted, nextDelay, Offline, pollDelay, RetryLater, TimedOut } from "./transport";
 
 const MODIFIED = "2026-12-01T10:00:00.000Z";
 
@@ -508,6 +508,23 @@ describe("googleDriveTransport", () => {
     await expect(transport.read("a.json")).rejects.toBeInstanceOf(TimedOut);
 
     expect(drive.state.calls.length).toBe(1);
+  });
+
+  it("passes a request the app cut short on as such, without trying it again", async () => {
+    let calls = 0;
+
+    const transport = googleDriveTransport({
+      fetch: async () => {
+        calls++;
+
+        throw new Interrupted();
+      },
+      token: async () => "t",
+    });
+
+    await expect(transport.read("a.json")).rejects.toBeInstanceOf(Interrupted);
+
+    expect(calls).toBe(1);
   });
 });
 
