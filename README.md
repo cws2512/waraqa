@@ -44,7 +44,8 @@ Windows 바탕화면에 떠 있는 포스트잇 메모를, 내 Google Drive를 �
 - 한국어 UI와 한국어 업무 템플릿, 에스메모 스타일 단축키 프리셋, 최근 메모(`Ctrl+Alt+O`).
 - 더 얇은 메모 제목줄, 제목줄에서 이름·색 바꾸기, Esc로 접기, 옆에 새 메모 만들기, 표 버튼, 바깥 링크 열기.
 - Android 흰 종이 배경과 카드 색 띠, 트레이의 열린 창 일괄 제어.
-- 자세한 내역은 [CHANGELOG.md](CHANGELOG.md). 내 AI 비서가 메모를 읽고 고치는 인터페이스 설계는 [docs/ai-interface.md](docs/ai-interface.md), 저장소 이름 변경 준비는 [docs/memoa-rebrand-checklist.md](docs/memoa-rebrand-checklist.md).
+- AI 연동(2.0.4): 이 PC의 AI 비서용 `127.0.0.1` 연결(기본 꺼짐, 토큰 필요)과, 클라우드 AI가 읽을 수 있는 Google Drive `Memoa_AI_Bridge` 폴더 미러링(기본 켜짐, 설정에서 체크 해제 가능, 동기화와 별개).
+- 자세한 내역은 [CHANGELOG.md](CHANGELOG.md). AI 연동은 [docs/ai-interface.md](docs/ai-interface.md), 저장소 이름 변경 준비는 [docs/memoa-rebrand-checklist.md](docs/memoa-rebrand-checklist.md).
 
 ### 설치와 업데이트
 **Windows 10/11**
@@ -122,7 +123,8 @@ this README's source.
 - Korean UI and Korean work templates, an SMemo-style hotkey preset, Recent notes (`Ctrl+Alt+O`).
 - A slimmer title bar with rename and color, Esc to roll up, new note beside the current one, a table button, external links.
 - Android white paper and card stripe, tray commands for all open windows.
-- Full list: [CHANGELOG.md](CHANGELOG.md). The design for letting your own AI assistant read and edit notes is in [docs/ai-interface.md](docs/ai-interface.md); getting ready to rename the repository is in [docs/memoa-rebrand-checklist.md](docs/memoa-rebrand-checklist.md).
+- AI access (2.0.4): a `127.0.0.1` endpoint for an assistant on this PC (off by default, token required), and a Google Drive `Memoa_AI_Bridge` mirror folder a cloud AI can read (on by default, one checkbox to turn it off, separate from sync).
+- Full list: [CHANGELOG.md](CHANGELOG.md). AI access is in [docs/ai-interface.md](docs/ai-interface.md); getting ready to rename the repository is in [docs/memoa-rebrand-checklist.md](docs/memoa-rebrand-checklist.md).
 
 ### Install and update
 **Windows 10/11**: download `Waraqa_x.y.z_x64-setup.exe` from [Releases](https://github.com/cws2512/waraqa/releases/latest) and run it (SmartScreen: *More info → Run anyway*). To update, run the newer installer; notes and settings are kept. There is no auto-update yet.

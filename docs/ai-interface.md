@@ -1,9 +1,11 @@
 # AI interface: letting your own AI assistant read and edit notes
 
-Status: **design + safe first part** (Memoa 2.0). The request format and the safety rules are in
-the app (`apps/client/src/features/ai/protocol.ts`, with tests). Nothing listens on the network yet
-and there is no switch in Settings: the part that carries requests comes in a later change, and
-it needs a new dependency, which needs the owner's OK first (CLAUDE.md §12).
+Status: **working on Windows** (Memoa 2.0.4). The request format and the safety rules are in
+`apps/client/src/features/ai/protocol.ts`; the endpoint is `apps/client/src-tauri/src/ai.rs` (Rust
+std only, no new dependency) and `features/ai/bridge.ts` applies requests with the app's usual note
+functions. Settings → **AI assistant on this PC** turns it on (off by default). Android has no
+endpoint (it can't serve while in the background). For cloud assistants there is also the one-way
+**Drive mirror folder** (see below).
 
 ## What it is for
 
@@ -22,19 +24,30 @@ without anyone else on the network getting in.
 | Risk | Notes in plain text in a visible Drive folder (undoes end-to-end encryption) | Reachable only from this PC; every request needs the token |
 
 **Chosen: ② first**, Windows only, because it needs no new Google permission, keeps E2EE intact
-(it works on the decrypted local database) and can't be reached from another computer. ① can come
-later as a one-way export for phones, if wanted.
+(it works on the decrypted local database) and can't be reached from another computer.
+
+**Memoa 2.0.4 added ① as a one-way export** (owner's request: a cloud assistant such as Pickle can't
+reach 127.0.0.1): `features/ai/mirror.ts`, `mirrorDrive.ts`, `mirrorRun.ts`. On by default, with a
+checkbox in Settings → Google Drive sync. It writes `Memoa_AI_Bridge/notes.json` and `README.txt`
+with the `drive.file` scope only (files the app made, never the whole Drive), skips the trash,
+local-only notes and pictures, never reads anything back, and is kept apart from sync (unticking it
+stops uploads at once; a missing `drive.file` grant shows a "sign in again to allow" notice and sync
+goes on). With E2EE on, it uploads nothing until the user chooses plain text.
 
 ## The rules (all in `protocol.ts`, all tested)
 
-1. **Off by default.** The user turns it on in Settings → This computer (later change). Off means
-   every request gets `disabled`.
+1. **Off by default.** The user turns it on in Settings → AI assistant on this PC. Off means the
+   port is closed; a request that slips in while turning off gets `disabled`.
 2. **Loopback only.** The endpoint binds to `127.0.0.1` (`isLoopbackHost`); never `0.0.0.0` or a
    LAN address, so no other device can reach it.
-3. **A token on every request**, a random value made when the user turns the interface on, shown
-   once to copy into the assistant, and stored only in Windows Credential Manager (like the Google
-   refresh token). It's compared in constant time (`tokenMatches`) and **never logged**: every log
-   line goes through `redact`, which also removes anything that looks like a token.
+3. **A token on every request**, 32 random bytes as hex, made the first time the interface starts,
+   and stored only in Windows Credential Manager (`Waraqa AI interface`, like the Google refresh
+   token). Settings never shows it; **Copy token** puts it on the clipboard, and **Make a new token**
+   stops the old one at once. It's compared in constant time (Rust and `tokenMatches`), a wrong one
+   waits 300 ms, and it is **never logged**: log lines go through `redact`.
+   Rust also refuses any request whose `Host` isn't `127.0.0.1:<port>` or `localhost:<port>` (a web
+   page pointing its own domain at 127.0.0.1) and any request with an `Origin` header (browsers send
+   one with every cross-site POST), so no web page can use the endpoint.
 4. **What the assistant can see:** notes that aren't in the trash and aren't marked *keep on this
    device only*. It sees the title, plain text, color, group and lock state, not pictures, history,
    window places or settings.
@@ -48,26 +61,34 @@ later as a one-way export for phones, if wanted.
 
 ## Requests
 
-JSON, one per call, `Authorization: Bearer <token>`:
+`POST http://127.0.0.1:<port>/v1/request`, JSON body, `Authorization: Bearer <token>`. The port is
+picked once and kept (Settings shows the full address); if it's taken at start, another is picked.
 
 | `op` | Fields | Answer |
 |---|---|---|
-| `list` | `groupId?` (null = no group), `limit?` (≤ 200, default 50) | notes |
-| `get` | `id` | one note |
-| `search` | `query` (every word must appear), `limit?` (default 20) | notes |
-| `create` | `title`, `text`, `color?`, `groupId?` | the new note |
-| `update` | `id`, `baseUpdatedAt`, `title?`, `text?`, `color?` | the note, or `conflict` / `locked` |
-| `trash` | `id`, `baseUpdatedAt` | ok, or `conflict` / `locked` |
+| `list` | `groupId?` (null = no group), `limit?` (≤ 200, default 50) | `{ ok, notes }` |
+| `get` | `id` | `{ ok, notes: [note] }` |
+| `search` | `query` (every word must appear), `limit?` (default 20) | `{ ok, notes }` |
+| `create` | `title`, `text`, `color?`, `groupId?` (must exist) | `{ ok, note }` |
+| `update` | `id`, `baseUpdatedAt`, `title?`, `text?`, `color?` | `{ ok, note }`, or `conflict` / `locked` |
+| `trash` | `id`, `baseUpdatedAt` | `{ ok }`, or `conflict` / `locked` |
 
 A note in an answer: `{ id, title, text, color, groupId, locked, updatedAt }`.
 
-## Next change (proposed PR)
+Errors are `{ "ok": false, "error": "<code>" }` with these statuses (`AI_STATUS` in protocol.ts;
+the ones Rust decides are in ai.rs): `invalid` 400, `unauthorized` 401, `disabled` / `forbidden` 403,
+`not_found` / `no_route` 404, `method_not_allowed` 405, `conflict` 409, `too_large` 413, `empty` 422,
+`locked` 423, `busy` 503 (the app didn't answer in 15 s).
 
-- Rust: a small HTTP server on `127.0.0.1:<port>` started only while the setting is on (candidate
-  crate: `tiny_http` or `axum`; **needs the owner's OK** as a new dependency), forwarding each
-  request body to the manager window, which runs `planRequest` and applies the action with the
-  existing note functions.
+Example (PowerShell):
+
+```powershell
+$h = @{ Authorization = "Bearer <token>" }
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:<port>/v1/request -Headers $h `
+  -ContentType "application/json" -Body '{"op":"search","query":"보고서"}'
+```
+
+## Not yet
+
 - An MCP wrapper (stdio) for assistants that speak MCP, calling the same endpoint.
-- Settings → This computer: *Let my AI assistant use my notes* (off), the token with Copy and
-  Make a new one (the old one stops working), and the address to paste.
 - A log of the last requests (operation, note id, result) without any token or note text.

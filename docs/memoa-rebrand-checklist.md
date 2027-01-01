@@ -23,6 +23,19 @@ Nothing here changes how existing installs, backups or sync work.
 - New app icon (`apps/client/src-tauri/icons/app-icon.svg`, a warm yellow memo on orange), with every Windows size and the Android launcher icons made from it (`pnpm tauri icon`).
 - README (Korean and English) explains how to add screenshots made with demo data only.
 
+## Done in Memoa 2.0.4
+
+- One version number everywhere: `package.json`, `tauri.conf.json` and `Cargo.toml` say `2.0.4`, so
+  the About screen, the installer's details and the build artifacts agree (the installer file keeps
+  the `Waraqa_` name, see above). On Android the version code goes up with it (2.0.4 → 2000004), so
+  the new APK installs over the old one as usual.
+- The user guide's install steps point at this fork's releases (`cws2512/waraqa`), name the Android
+  file as the build names it (`Memoa-<version>-Android.apk`), and no longer offer the original app's
+  winget command as Memoa's.
+- The Android release-signing change (item 7 below) is written out, ready to paste:
+  [patches/android-apk-no-debug-fallback.md](patches/android-apk-no-debug-fallback.md).
+- `CHANGELOG.md` has a Memoa section on top; the original project's versions stay below it.
+
 ## Still to do by hand
 
 1. **Rename the GitHub repository** (Settings → General → Repository name → `memoa`). GitHub redirects the old address, but update links anyway:
@@ -34,6 +47,14 @@ Nothing here changes how existing installs, backups or sync work.
 4. **The docs website** (`docs/_config.yml`, `docs/index.md`, `docs/privacy.md`) still describes and links the original Waraqa project (aaltatan). Rewrite those pages for Memoa before turning on GitHub Pages for the fork; the privacy policy URL must match what the OAuth consent screen lists.
 5. **winget:** `winget install aaltatan.Waraqa` installs the original app, not Memoa. The `winget.yml` workflow submits to `aaltatan.Waraqa`; a Memoa listing needs its own package id (for example `cws2512.Memoa`) and a `WINGET_TOKEN` secret, or turn the workflow off for the fork. Until then the user guide's winget lines point at the original.
 6. **Code signing (SignPath)** is set up for the original project's slug (`windows-installer.yml`); Memoa needs its own application there, or ship unsigned as now.
-7. **Android release signing:** apply the `android-apk.yml` change proposed in the Memoa 2.0 result (a release build fails when the keystore secrets are missing instead of quietly using a debug key).
+7. **Android release signing:** paste the workflow from
+   [patches/android-apk-no-debug-fallback.md](patches/android-apk-no-debug-fallback.md) on GitHub
+   (a build then fails when the keystore secrets are missing, instead of quietly using a debug key).
+   The app can't change workflow files itself.
 8. **Screenshots:** take them with demo data and turn on the README table.
-9. **CHANGELOG.md** still lists the original project's versions as "Waraqa"; start a Memoa section on top at the next release.
+9. ~~CHANGELOG.md Memoa section~~ (done in 2.0.4).
+10. **Bug reports:** the user guide's FAQ still sends bug reports to the original project's issues.
+    Turn on **Issues** for the fork (Settings → General → Features → Issues), then change the link in
+    `docs/guide/faq.md` to `https://github.com/cws2512/waraqa/issues`.
+11. **Google Cloud, for the AI mirror folder (2.0.4):** add the `drive.file` scope to the OAuth
+    consent screen's data access list (see [google-drive-setup.md](google-drive-setup.md)).

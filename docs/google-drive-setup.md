@@ -30,10 +30,17 @@ Takes about 15 minutes.
    **Contact email:** your email. Agree and **Create**.
 3. **Data access** → **Add or remove scopes**. Tick (or paste into "Manually add scopes"):
    - `https://www.googleapis.com/auth/drive.appdata` (Waraqa's own hidden folder only)
+   - `https://www.googleapis.com/auth/drive.file` (Memoa 2.0.4: only files and folders the app made
+     itself, for the **AI mirror folder** `Memoa_AI_Bridge`; never the rest of the Drive)
    - `openid` and `.../auth/userinfo.email` (to show which account is signed in)
 
-   **Update**, then **Save**. All three are *non-sensitive*, so Google doesn't need to review
-   the app.
+   **Update**, then **Save**. Google lists these as *non-sensitive*, so it doesn't need to review
+   the app (check the console's label next to each scope when you add it).
+
+   **Already set up before Memoa 2.0.4?** Only the `drive.file` line is new: Google Auth Platform →
+   **Data access** → **Add or remove scopes** → paste it → **Update** → **Save**. Then, on each device
+   that should mirror, Settings → Google Drive sync → **Sign in again to allow**. Sync keeps working
+   with or without it.
 4. **Audience** → **Test users** → **Add users** → your Google address → **Save**. While the
    app is in *Testing*, only test users can sign in, and a sign-in lasts 7 days: after that
    Waraqa says you were signed out and you sign in again.

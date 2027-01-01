@@ -14,7 +14,8 @@ nav_order: 11
 ## Is Memoa free?
 
 Yes. It's free and open source, with no ads and no account of ours to sign up for. The code is on
-[GitHub](https://github.com/aaltatan/waraqa).
+[GitHub](https://github.com/cws2512/waraqa) (a fork of
+[aaltatan/waraqa](https://github.com/aaltatan/waraqa), MIT).
 
 ## Do I need a Google account?
 
@@ -42,7 +43,7 @@ the next time it opens that note. You can also use tray menu → **Cascade** to 
 ## Windows says "Windows protected your PC"
 
 The installer isn't signed with a paid certificate, so Windows doesn't recognize it yet. Click
-**More info → Run anyway**, or install with `winget install aaltatan.Waraqa`. See the
+**More info → Run anyway**. (Memoa has no winget listing yet.) See the
 [code signing policy](../code-signing.md).
 
 ## I can't find the tray icon

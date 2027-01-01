@@ -1,7 +1,50 @@
 # Changelog
 
-What changed in each version of Waraqa, newest first. Downloads are on the
-[Releases page](https://github.com/aaltatan/waraqa/releases).
+What changed in each version, newest first: Memoa (this fork, downloads on its
+[Releases page](https://github.com/cws2512/waraqa/releases)) on top, the original Waraqa's versions
+below ([their releases](https://github.com/aaltatan/waraqa/releases)).
+
+## Memoa 2.0.4 — unreleased
+
+**Sign in to Google again once** (Settings → Google Drive sync → the mirror's **Sign in again to
+allow**) if you want the new AI mirror folder: Memoa now also asks for access to the files it makes
+itself. Sync keeps working without it.
+
+### Added
+
+- **Mirror my notes to a Google Drive folder** (Settings → Google Drive sync), on by default: a
+  read-only copy of the notes as `notes.json` plus a `README.txt` in an ordinary Drive folder named
+  `Memoa_AI_Bridge`, so an AI assistant in the cloud can read them when asked. It uses Google's
+  `drive.file` permission (only files Memoa made itself, never the rest of the Drive), leaves out the
+  trash, notes kept on this device only and pictures, and is separate from sync: unticking it stops
+  uploads at once and changes nothing about syncing. When sync is encrypted, nothing goes up until
+  you choose to mirror in plain text. Once off, **Remove the folder from Drive** moves it to Drive's
+  trash.
+- **AI assistant on this PC** (Windows, Settings): an assistant running on this PC can list, search,
+  read, add and change notes over `http://127.0.0.1:<port>/v1/request` with a token (Copy token, Make
+  a new token). Off by default; only reachable from this PC, refuses web pages, locked notes are
+  read-only and "delete" only moves a note to the trash ([docs/ai-interface.md](docs/ai-interface.md)).
+- Android: a thin line under the top bar says when a sync takes a while, takes long or failed, or
+  when the last one is a few minutes old. Tap it (or pull the list down) to sync now.
+
+### Fixed
+
+- Android could show old notes for minutes after coming back to the app: a sync that was running
+  when the phone slept waited out its time limit on a dead connection, and failed attempts while
+  waking up stretched the wait further. Coming back (and the network returning) now cuts such a
+  round short, forgets the wait and syncs at once; a failed token refresh is tried again after a
+  second and a half. If the background sync was running when you opened the app, it now stops at
+  its next step instead of holding sync for up to nine minutes.
+- Android kept a Google access token as valid for as long as the phone had been asleep, because the
+  clock it used stands still during sleep. Expiry now follows the real time.
+- Sync could stop for good until the app was restarted if ending a round's turn failed on Android.
+
+### Changed
+
+- The app's version number is now 2.0.4 everywhere (About, installer details, APK).
+- The user guide's install steps point at this fork's releases and file names.
+- The Android build workflow change that refuses a debug-signed APK is ready to paste:
+  [docs/patches/android-apk-no-debug-fallback.md](docs/patches/android-apk-no-debug-fallback.md).
 
 ## Memoa 2.0.3 — unreleased
 

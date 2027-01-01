@@ -62,7 +62,13 @@ So you can arrange your notes differently on each computer.
 - Every 3 seconds for two minutes after an edit on any of your devices, so changes follow each other
   quickly. If you chose to check less than once a minute, that stays as it is.
 - When you click back into Memoa after being away.
-- Right away with tray menu → **Sync now**. On Android, pull the note list down.
+- Right away with tray menu → **Sync now**. On Android, pull the note list down, or tap the thin
+  line under the top bar.
+- On Android, as soon as you come back to the app, the screen turns on, or the network returns. A sync
+  that was waiting on a connection that died while the phone slept is cut short and started again.
+
+On Android a thin line under the top bar says when a sync takes a moment (**Syncing…**), takes long,
+didn't go through, or when the last one was a few minutes ago. It stays hidden while all is well.
 - When you **Quit**: the last edits go up first, which can take a few seconds.
 
 The Notes Manager's sidebar shows when it last synced. "N changes waiting to upload" means the
@@ -111,3 +117,26 @@ uploaded before you turned encryption on are cleared over time, as the usual cle
 **Settings → Google Drive sync → Sign out** stops syncing on this device. Your notes stay on the
 device. You can also remove Memoa's access in your Google account settings, under third-party
 apps.
+
+## Mirror notes to a Drive folder for an AI
+
+**Settings → Google Drive sync → Mirror my notes to a Google Drive folder** is on by default. Memoa
+keeps a read-only copy of your notes in an ordinary folder of your Drive, `Memoa_AI_Bridge`, so an AI
+assistant in the cloud that you let into your Drive (for example Pickle) can read them when you ask:
+
+- `notes.json`: each note's title, text, color, group (with the folders above it), pinned, locked,
+  archived and dates, and the list of groups. Notes in the trash, notes kept on one device only and
+  pictures are left out.
+- `README.txt`: what the folder is. Edits there aren't read back into Memoa and get overwritten.
+
+It's separate from sync, which keeps using Memoa's hidden folder: **untick the box and nothing more
+goes up**, and syncing carries on as before. Once it's off, **Remove the folder from Drive** moves the
+folder to Drive's trash. The setting is the same on all your devices.
+
+- **First time after updating:** Google has to allow the folder once. If the setting says so, tap
+  **Sign in again to allow** and allow access to "the specific Google Drive files you use with this
+  app". That permission covers only files Memoa made, never the rest of your Drive.
+- **With end-to-end encryption on**, the mirror would put your notes in Drive as plain text. Memoa
+  uploads nothing until you choose **Mirror in plain text anyway**.
+- It updates a little after changes, at most once a minute.
+

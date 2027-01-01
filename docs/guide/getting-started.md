@@ -16,22 +16,23 @@ Install Memoa, write your first note, and learn the parts of the window.
 
 ## Install on Windows
 
-1. Open the [latest release](https://github.com/aaltatan/waraqa/releases/latest) page and download
-   `Waraqa_<version>_x64-setup.exe`.
+1. Open the [latest release](https://github.com/cws2512/waraqa/releases/latest) page and download
+   `Waraqa_<version>_x64-setup.exe` (the installer keeps this file name so it updates the installed
+   app in place; what it installs is Memoa).
 2. Run the file. Windows may show **"Windows protected your PC"**, because the installer isn't
    signed with a paid certificate. Click **More info**, then **Run anyway**
    ([why](../code-signing.md)).
 3. Follow the installer. Memoa starts when it's done.
 
-Prefer the command line? Run `winget install aaltatan.Waraqa` in PowerShell. It skips the warning
-(once the winget listing is approved).
+There's no winget listing for Memoa yet: `winget install aaltatan.Waraqa` installs the original
+Waraqa app, not Memoa.
 
 To update later, download and run the newer installer; your notes stay.
 
 ## Install on Android
 
-1. On the phone, open the [latest release](https://github.com/aaltatan/waraqa/releases/latest)
-   page and download `Waraqa_<version>.apk`.
+1. On the phone, open the [latest release](https://github.com/cws2512/waraqa/releases/latest)
+   page and download `Memoa-<version>-Android.apk`.
 2. Open the downloaded file. The first time, Android asks to allow installing apps from your
    browser or file manager: allow it, go back, and tap **Install**.
 3. Open Memoa from your app list.
