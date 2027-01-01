@@ -2,175 +2,133 @@
 
 # Memoa
 
-Sticky notes that float on your Windows desktop and sync to an Android phone through your own
-Google Drive. There's no server to run, it works offline, and it handles Korean and Arabic and English.
+**[한국어](#한국어) · [English](#english)**
 
-> Memoa is a fork of [Waraqa](https://github.com/aaltatan/waraqa) (MIT, © its authors). The original
-> project's MIT notice stays in [LICENSE](LICENSE).
+---
 
-**[Download](https://github.com/aaltatan/waraqa/releases/latest)** ·
-**[Documentation](https://aaltatan.github.io/waraqa/)** ·
-**[User guide](https://aaltatan.github.io/waraqa/user-guide.html)**
+## 한국어
 
-## Features
+Windows 바탕화면에 떠 있는 포스트잇 메모를, 내 Google Drive를 통해 Android 휴대폰과 동기화합니다.
+따로 운영하는 서버가 없고, 오프라인에서도 모두 동작하며, 한국어·영어·아랍어를 지원합니다.
 
-**On the Windows desktop**
-- Each note is its own window: drag it, resize it, close it (it stays in the Notes Manager).
-- Per-note color (8 presets or any color), text color, font, size and transparency.
-- Always on top, roll up to just the title bar (double-click it), snap to screen edges and to
-  other notes, and fade notes that aren't in use.
-- Calm notes: a soft shadow, window buttons that show when the mouse is over the note, a grouped
-  note menu (with Color, Font and Size), and a formatting bar you can set to show while typing,
-  always or never.
-- Fit a note's height, width or both to its text (or double-click its border), show its title only under the mouse, minimize it to a dot, hide every note but one, and a
-  right-click menu in the text (spelling corrections, paste as plain text, insert date and time, search the web, change
-  case, formatting).
-- Notes Manager as cards or a compact list; select several notes to move, archive or merge them
-  into one; "locate in manager" from any note.
-- A taskbar jump list (New note, Find a note), a tray icon (click it for the Notes Manager) and global hotkeys: new note `Ctrl+Alt+N`, show/hide all `Ctrl+Alt+S`, bring to front
-  `Ctrl+Alt+F`, next note `Ctrl+Alt+G`, Notes Manager `Ctrl+Alt+M` (all changeable).
-- Starts with Windows if you want, and only ever runs once.
+> Memoa는 [aaltatan/waraqa](https://github.com/aaltatan/waraqa)(MIT 라이선스)의 포크입니다.
+> 원작의 MIT 저작권·허가 고지는 [LICENSE](LICENSE)에 그대로 유지합니다.
 
-**On Android**
-- Colored note cards and a full-screen editor, with groups, search, trash and archive.
-- Reminders ring as phone notifications even when the app is closed.
-- Edits sync within seconds; new notes from another device pop up on the Windows desktop, and
-  both Windows and Android notify you about notes added or edited elsewhere.
-- A home-screen widget: the notes of the group you have open as a stack of cards. Swipe up or
-  down to go through them, tap one to edit it, and **+** for a new one.
-- Touch and hold the app icon for New note, Find a note and Reminders.
+<!-- 스크린샷 자리: 합성 데모 데이터로만 찍어 docs/assets/screenshots/demo-desktop.png, demo-manager.png,
+demo-android.png 에 넣은 뒤 아래 표를 켭니다 (실제 메모·계정·이메일 금지).
+| Windows 바탕화면 | Notes Manager | Android |
+|---|---|---|
+| ![](docs/assets/screenshots/demo-desktop.png) | ![](docs/assets/screenshots/demo-manager.png) | ![](docs/assets/screenshots/demo-android.png) |
+-->
 
-**Everywhere**
-- Rich text: bold, italic, underline, strike, highlight, text color, headings, lists, links,
-  paragraph alignment and line spacing, tables (type `+---+---+` and Enter) with column sums, and bundled JetBrains Mono and MesloLGM Nerd Font.
-- Select a word and type a quote or bracket to wrap it; choose your own characters in Settings.
-- Pictures in notes: insert, paste or drop one, choose its size and quality, and drag its corner to resize it.
-- Checklists with nested items (ticking one ticks the items under it), and "turn this note into a
-  checklist" and back.
-- Arabic and English side by side: each paragraph takes its own direction, and the whole app
-  is available in English or العربية.
-- Groups (show one group on the desktop at a time), tags, pin, archive, trash.
-- Lock a note so it can't be changed by accident (on every device), and note info (dates, word
-  count, group).
-- Paper patterns behind the text (dots, lines, grid), a choice of color palettes (standard,
-  pastel, bright) plus 16 deeper shades, an accent color for the app's buttons, and a symbols menu.
-- Copy a note as Markdown or send it by email or WhatsApp on Windows; share its text to any app on Android.
-- Fill in and copy: write a message, formula or code with placeholders such as `{{client}}`, fill each one in once,
-  and copy the finished text.
-- Search as you type that understands Arabic spelling (أحمد finds احمد, حليب finds والحليب), with
-  filters for tag, color and reminders, and several sort orders or your own.
-- Links between notes: type `[[` to link to another note, and see which notes link to this one.
-- Reminders, one-time or repeating, with snooze (5 minutes to tomorrow morning) and a choice of sound on Windows (or your own .wav file). Done on one device clears it on the others. A list shows what's coming, by date.
-- Version history per note, showing what changed, note templates, duplicate, dark mode, print, export as Markdown or
-  text, and full backups to a file.
+### 주요 기능
+- **바탕화면 메모**: 메모마다 독립된 창. 색·글꼴·투명도, 항상 위, 제목줄만 남기고 접기, 화면 가장자리·다른 메모에 자석처럼 붙기.
+- **전역 단축키**: Memoa 기본 세트 또는 에스메모 스타일 세트 중 선택, 키는 모두 바꿀 수 있음.
+- **빠른 Inbox** (1.1): `Ctrl+Alt+I` → 한 줄 입력 → Enter로 지정한 Inbox 그룹에 바로 저장. 클립보드는 읽지 않습니다.
+- **창 격자 정렬 + 되돌리기** (1.1): 트레이 → 열린 창 → 격자 정렬. 지금 보이는 메모만, 마우스가 있는 모니터에서 정렬하고, 한 번에 원래 자리로 되돌릴 수 있습니다.
+- **Android**: 색 카드 목록, 전체 화면 편집기, 홈 화면 위젯, 다른 앱에서 공유 → Memoa.
+- **어디서나**: 서식 있는 글, 체크리스트, 표(합계), 그림, 그룹·태그·보관·휴지통, 미리 알림, 버전 기록, 한국어 업무 템플릿.
 
-**Sync and privacy**
-- Notes sync through a hidden app folder in **your own** Google Drive. Waraqa can't see your
-  other files, and there's no Waraqa server.
-- Each device works fully offline and catches up when it's back online.
-- Any note can be kept on one device only: untick **Sync this note** in its menu.
-- Where a note sits on a screen stays on that device; only the note itself syncs.
-- Optional end-to-end encryption with a passphrase: Google only ever stores scrambled notes.
+### 원작(Waraqa)에서 바뀐 점
+- 이름·표시를 Memoa로 변경(앱 내부 식별자 `com.waraqa.app`, 링크 `waraqa://note/`, 백업 형식은 원작과 호환되도록 그대로).
+- 한국어 UI와 한국어 업무 템플릿, 에스메모 스타일 단축키 프리셋, 최근 메모(`Ctrl+Alt+O`).
+- 더 얇은 메모 제목줄, 제목줄에서 이름·색 바꾸기, Esc로 접기, 옆에 새 메모 만들기, 표 버튼, 바깥 링크 열기.
+- Android 흰 종이 배경과 카드 색 띠, 트레이의 열린 창 일괄 제어.
+- 자세한 내역은 [CHANGELOG.md](CHANGELOG.md).
 
-## Download and install
+### 설치와 업데이트
+**Windows 10/11**
+1. [Releases](https://github.com/cws2512/waraqa/releases/latest)에서 `Waraqa_x.y.z_x64-setup.exe`를 받습니다.
+2. 실행해 설치합니다. SmartScreen 경고가 나오면 **추가 정보 → 실행**(코드 서명 전 단계).
+3. **업데이트**: 새 버전 설치 파일을 그대로 실행하면 메모와 설정은 유지됩니다. 자동 업데이트는 아직 없습니다.
 
-Get both files from the **[latest release](https://github.com/aaltatan/waraqa/releases/latest)**.
+**Android 7.0 이상 (API 24)**
+1. Releases에서 `.apk`를 휴대폰으로 받습니다.
+2. "알 수 없는 앱 설치"를 허용하고 설치합니다.
+3. **업데이트**: 새 `.apk`를 기존 앱 위에 설치합니다(같은 서명 키로 만든 파일만 덮어쓰기 됩니다). 업데이트 후 앱을 한 번 열어 주세요.
 
-**Windows 10 or 11:** download `Waraqa_<version>_x64-setup.exe` and run it. Windows may say
-"Windows protected your PC", because the installer isn't signed with a paid certificate: click
-**More info → Run anyway**. To update, run a newer installer; your notes stay.
+### Google Drive 동기화 설정
+1. 앱에서 **설정 → Google Drive 동기화 → 로그인**.
+2. 브라우저(Windows) 또는 Google 로그인 화면(Android)에서 계정을 고르고 허용합니다.
+3. 같은 Google 계정으로 다른 기기에서도 로그인하면 메모가 오갑니다.
+- Memoa는 Drive의 **앱 전용 숨김 폴더**(`drive.appdata`)만 씁니다. 내 Drive의 다른 파일은 보거나 바꾸지 않습니다.
+- 메모 위치·크기처럼 **기기마다 다른 창 상태는 동기화하지 않습니다**.
+- 직접 빌드해 배포하는 경우 Google Cloud 프로젝트와 OAuth 클라이언트가 필요합니다: [docs/google-drive-setup.md](docs/google-drive-setup.md).
 
-Or install with winget, which skips that warning (once the listing is approved):
+### 보안과 개인정보
+- 우리 서버는 없습니다. 메모는 내 기기와 **내 Google Drive 앱 전용 폴더**에만 있습니다.
+- 로그인 토큰은 OS 보안 저장소(Windows 자격 증명 관리자, Android Keystore)에 보관합니다.
+- 선택 사항인 종단 간 암호화(XChaCha20-Poly1305, 암호에서 Argon2id로 키 생성)를 켜면 Drive에는 암호문만 올라갑니다. 암호를 잊으면 복구할 수 없습니다.
+- 클립보드는 "클립보드에서 새 메모"를 누른 순간에만 읽습니다. 빠른 Inbox는 클립보드를 읽지 않습니다.
+- 분석·추적 코드는 없습니다.
+- 보안 문제는 공개 이슈 대신 GitHub의 비공개 보안 신고(Security → Report a vulnerability)로 알려 주세요. <!-- 연락처가 필요하면 noreply 주소 또는 GitHub 보안 신고만 사용 -->
 
-```powershell
-winget install aaltatan.Waraqa
-```
+### 문서와 직접 빌드
+- 사용법 전체: [docs/user-guide.md](docs/user-guide.md) (영문)
+- 개발 환경과 빌드: [docs/developer-setup.md](docs/developer-setup.md), [docs/install-desktop.md](docs/install-desktop.md), [docs/install-android.md](docs/install-android.md)
+- 제품 명세와 규칙: [CLAUDE.md](CLAUDE.md)
 
-Signing the installer is in progress: [code signing policy](docs/code-signing.md).
+### 라이선스
+MIT. 원작 [aaltatan/waraqa](https://github.com/aaltatan/waraqa)의 저작권·허가 고지는 [LICENSE](LICENSE)에 있습니다. Memoa의 변경분도 같은 MIT 조건으로 배포합니다.
 
-**Android 7.0 or newer:** download `Waraqa_<version>.apk` on your phone and open it. Android asks
-once to allow installing apps from your browser or file manager; allow it, then tap **Install**.
+---
 
-**Sync:** on each device, open **Settings → Google Drive sync → Sign in with Google** with the
-same Google account.
+## English
 
-> Any Google account can sign in. The first time, Google may warn that it hasn't verified the app:
-> choose **Advanced → Go to Waraqa**. Everything except sync works without an account. See [Google Drive setup](docs/google-drive-setup.md).
+Sticky notes that float on your Windows desktop and sync to your Android phone through your own
+Google Drive. No server to run, fully offline-capable, in Korean, English and Arabic.
 
-## Using it
+> Memoa is a fork of [aaltatan/waraqa](https://github.com/aaltatan/waraqa) (MIT). The original
+> project's MIT copyright and permission notice stays in [LICENSE](LICENSE).
 
-The **[user guide](docs/user-guide.md)** covers everything: notes, groups, search, reminders,
-templates, backups, sync and encryption, on Windows and Android. The short version:
+<!-- Screenshot slots: take them with synthetic demo data only (no real notes, accounts or email),
+save them as docs/assets/screenshots/demo-desktop.png, demo-manager.png and demo-android.png, then turn this table on.
+| Windows desktop | Notes Manager | Android |
+|---|---|---|
+| ![](docs/assets/screenshots/demo-desktop.png) | ![](docs/assets/screenshots/demo-manager.png) | ![](docs/assets/screenshots/demo-android.png) |
+-->
 
-- **Windows:** the Notes Manager opens at start and hides to the tray when closed. `Ctrl+Alt+N`
-  makes a note. The **☰** button on a note has all its options.
-- **Android:** tap **+** for a new note, a card to edit it, and **☰** for groups, trash and
-  settings.
+### Features
+- **Desktop notes**: every note is its own window, with color, font, transparency, always on top, roll-up and magnetic snapping.
+- **Global hotkeys**: Memoa's own set or an SMemo-style set, every key changeable.
+- **Quick Inbox** (1.1): `Ctrl+Alt+I`, type a line, Enter saves it to your chosen Inbox group. It never reads the clipboard.
+- **Grid arrangement with Undo** (1.1): Tray → Open windows → Arrange in a grid. Only the notes shown on the screen under the mouse move, and one click puts them back.
+- **Android**: colored cards, a full-screen editor, a home-screen widget and Share → Memoa.
+- **Everywhere**: rich text, checklists, tables with sums, pictures, groups, tags, archive, trash, reminders, version history.
 
-## Documentation
+### What changed from Waraqa
+- Memoa name and branding (the internal ID `com.waraqa.app`, the `waraqa://note/` links and the backup format stay the same, so backups remain compatible).
+- Korean UI and Korean work templates, an SMemo-style hotkey preset, Recent notes (`Ctrl+Alt+O`).
+- A slimmer title bar with rename and color, Esc to roll up, new note beside the current one, a table button, external links.
+- Android white paper and card stripe, tray commands for all open windows.
+- Full list: [CHANGELOG.md](CHANGELOG.md).
 
-The same docs are on the **[documentation site](https://aaltatan.github.io/waraqa/)**. If you're
-new to the stack, read them in this order:
+### Install and update
+**Windows 10/11**: download `Waraqa_x.y.z_x64-setup.exe` from [Releases](https://github.com/cws2512/waraqa/releases/latest) and run it (SmartScreen: *More info → Run anyway*). To update, run the newer installer; notes and settings are kept. There is no auto-update yet.
 
-| Doc | What it's for |
-|---|---|
-| [User guide](docs/user-guide.md) | How to use the app on Windows and Android. |
-| [Stack primer](docs/stack-primer.md) | What each technology is, what it does here, and a glossary. Start here. |
-| [Developer setup](docs/developer-setup.md) | One-time setup of a Windows PC to run and build the app. |
-| [Build the Windows app](docs/install-desktop.md) | Build the Windows installer and install, update or uninstall it. |
-| [Build the Android app](docs/install-android.md) | Set up Android tooling, build a signed APK and install it on your phone. |
-| [Development workflow](docs/development-workflow.md) | How work is done here: phases, branches, commits, checks, reviews, releases. |
-| [Google Drive setup](docs/google-drive-setup.md) | One-time registration of the app with Google, needed before sign-in works. |
-| [Code signing policy](docs/code-signing.md) | How releases get signed (SignPath), and the privacy statement. |
-| [Sync protocol](docs/sync-protocol.md) | How devices swap notes through Google Drive (technical). |
-| [Decisions (ADRs)](docs/decisions/README.md) | Why things are built the way they are. |
-| [CLAUDE.md](CLAUDE.md) | The full product spec and rules. Claude Code reads it automatically. |
+**Android 7.0+ (API 24)**: download the `.apk` from Releases, allow installing unknown apps, install. To update, install the newer `.apk` over the old one (it must be signed with the same key), then open the app once.
 
-## How it's built
+### Google Drive sync
+1. **Settings → Google Drive sync → Sign in**, pick your account and allow access.
+2. Sign in with the same account on your other devices.
+- Memoa uses only its own hidden app folder (`drive.appdata`) and never sees your other Drive files.
+- Where a note sits on each desktop stays on that device.
+- Building your own release needs a Google Cloud project and OAuth clients: [docs/google-drive-setup.md](docs/google-drive-setup.md).
 
-| Part | Technology |
-|---|---|
-| App shell (Windows + Android) | [Tauri 2](https://v2.tauri.app/) (Rust) |
-| Interface | React, TypeScript, Vite, Tailwind CSS |
-| Editor | TipTap (ProseMirror) |
-| Storage on each device | SQLite with FTS5 full-text search |
-| Sync | Google Drive `appDataFolder`, hybrid logical clocks, field-level merge |
-| Encryption | XChaCha20-Poly1305, key from your passphrase with Argon2id |
+### Security and privacy
+- No server of ours: notes live on your devices and in your own Drive app folder.
+- Sign-in tokens are kept in the OS secure store (Windows Credential Manager, Android Keystore).
+- Optional end-to-end encryption (XChaCha20-Poly1305, key from your passphrase with Argon2id): Drive only gets ciphertext. A forgotten passphrase can't be recovered.
+- The clipboard is read only when you choose "New note from clipboard". Quick Inbox never reads it.
+- No analytics or tracking.
+- Please report security issues privately through GitHub (Security → Report a vulnerability), not in public issues.
 
-```
-apps/client/            the app (Windows + Android): React UI + Tauri/Rust shell
-apps/client/src/sync/   the sync engine (pure TypeScript, fully unit-tested)
-apps/client/src-tauri/  the Rust side: windows, tray, hotkeys, sign-in, database migrations
-docs/                   documentation, also published as the documentation site
-```
+### Documentation and building from source
+- The full user guide: [docs/user-guide.md](docs/user-guide.md).
+- Set up a PC once with [Developer setup](docs/developer-setup.md), then in `apps/client` run
+  `pnpm install` and `pnpm tauri dev`. Checks before committing: `pnpm test; pnpm lint; pnpm typecheck`.
+- Installers: [Build the Windows app](docs/install-desktop.md), [Build the Android app](docs/install-android.md).
+- Every doc, in reading order, and how things are built: [docs/index.md](docs/index.md) and [CLAUDE.md](CLAUDE.md).
 
-The full layout with every folder explained is in [CLAUDE.md §3](CLAUDE.md#3-repository-layout).
-
-## Building from source
-
-Set up your PC once with [Developer setup](docs/developer-setup.md). Then, in PowerShell from
-`apps/client`:
-
-```powershell
-pnpm install
-```
-
-```powershell
-pnpm tauri dev
-```
-
-The first command downloads libraries; the second starts the desktop app in development mode
-with live reload. Checks before committing:
-
-```powershell
-pnpm test; pnpm lint; pnpm typecheck
-```
-
-Installers: [Build the Windows app](docs/install-desktop.md) and
-[Build the Android app](docs/install-android.md). Publishing a new version:
-[Development workflow → Releases](docs/development-workflow.md#releases).
-
-## License
-
-[MIT](LICENSE): free to use, change and share, including in other projects, as long as the
-copyright notice stays with it. No warranty.
+### License
+MIT. The original [aaltatan/waraqa](https://github.com/aaltatan/waraqa) copyright and permission notice is in [LICENSE](LICENSE); Memoa's changes are released under the same terms.
