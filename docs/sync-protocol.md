@@ -190,6 +190,13 @@ in any order** changes arrive, applied once or many times.
   own clock `clocks["tag:<tagId>"]`. Removing a tag drops the field but keeps (bumps) its clock,
   so per-tag last-writer-wins merges tags added and removed on different devices one by one.
   Tags themselves are `tag` entities (`name`, `color`, `createdAt`, `updatedAt`).
+- **Folders in folders** (Memoa 2.0): a `group` entity may carry `parentId`, the group it sits in,
+  merged like any scalar field. It's left out while the group is at the top level, so groups from
+  before it existed sync and back up unchanged, and older app versions ignore it (they show every
+  group at the top level). Because two devices can move folders at once, the tree is never trusted
+  as stored: `features/groups/tree.ts` shows a group whose parent is missing at the top level, and
+  cuts a loop (A in B, B in A) at the group with the smallest id, the same on every device. Moving
+  a group into itself or its own subgroups is refused on the device that tries it.
 - **Body (`content`)**: each edit records `clocks.content` (when it was written),
   `contentBase` (the `clocks.content` of the body it was edited from) and `contentBases` (that
   one plus the clocks of the 9 bodies before it, newest first). For a local body L and an

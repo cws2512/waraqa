@@ -48,6 +48,7 @@ const PATHS = {
   sum: "M18 7V4H6l6 8-6 8h12v-3",
   image: "M4 4h16v16H4zM7.5 9a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M20 15l-4-4-9 9",
   highlight: "M9 11l-6 6v3h9l3-3M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4",
+  chevron: "M9 6l6 6l-6 6",
   more: "M11 5a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 19a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
   filter: "M3 5h18M6 12h12M10 19h4",
   list: "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01",
@@ -79,7 +80,7 @@ const PATHS = {
 export type IconName = keyof typeof PATHS;
 
 /** Icons that point a direction, mirrored in right-to-left layouts. */
-const DIRECTIONAL = new Set<IconName>(["back", "logIn", "logOut", "undo", "redo", "alignStart", "alignEnd"]);
+const DIRECTIONAL = new Set<IconName>(["back", "chevron", "logIn", "logOut", "undo", "redo", "alignStart", "alignEnd"]);
 
 /** The icon as an SVG document, for drawing it outside React (src/lib/menuIcon.ts). */
 export function iconSvg(name: IconName, color: string, size: number, rtl: boolean) {

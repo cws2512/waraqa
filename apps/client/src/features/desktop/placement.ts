@@ -161,3 +161,57 @@ export function gridLayout(
 
   return { placed, left: order.slice(capacity).map((n) => n.id) };
 }
+
+/**
+ * Where an expanded note goes when a rolled-up note grows back to `size` (Memoa 2.0). The top-left
+ * corner stays, unless the note would leave the work area: then it moves inside, lined up with the
+ * edge it would cross (a note rolled up at the right edge expands leftwards). Physical px, `area`
+ * may start at negative coordinates (a monitor left of or above the primary one).
+ */
+export function expandInside(rolled: Rect, size: { width: number; height: number }, area: Rect): Rect {
+  return {
+    x: clamp(rolled.x, area.x, area.x + area.width - size.width),
+    y: clamp(rolled.y, area.y, area.y + area.height - size.height),
+    width: size.width,
+    height: size.height,
+  };
+}
+
+/** True when the note's right edge is at the work area's right edge, give or take `tolerance` px. */
+export function atRightEdge(r: Rect, area: Rect, tolerance: number): boolean {
+  return Math.abs(r.x + r.width - (area.x + area.width)) <= tolerance;
+}
+
+/**
+ * What a note remembers between expanding and rolling up again: where it sat rolled up, and where
+ * expanding put it. Device-local (never synced or backed up).
+ */
+export type RollMemory = { rolled: { x: number; y: number }; expanded: { x: number; y: number } };
+
+/**
+ * Where a note rolls up to. Back to where it was rolled up before, if it expanded from there and
+ * hasn't been dragged since (`memory.expanded` is still its place); a note the user moved forgets
+ * that. Otherwise the top-left corner stays, except that a note touching the work area's right edge
+ * keeps its right edge there, since rolling up makes it narrower from the right.
+ */
+export function rollUpTo(
+  expanded: Rect,
+  rolledSize: { width: number; height: number },
+  area: Rect,
+  memory: RollMemory | null,
+  tolerance: number,
+): { x: number; y: number } {
+  if (
+    memory &&
+    Math.abs(memory.expanded.x - expanded.x) <= tolerance &&
+    Math.abs(memory.expanded.y - expanded.y) <= tolerance
+  ) {
+    return memory.rolled;
+  }
+
+  if (atRightEdge(expanded, area, tolerance)) {
+    return { x: area.x + area.width - rolledSize.width, y: expanded.y };
+  }
+
+  return { x: expanded.x, y: expanded.y };
+}

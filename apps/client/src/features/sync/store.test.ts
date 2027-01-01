@@ -186,6 +186,36 @@ describe("reading the tables for sync", () => {
   });
 });
 
+describe("folders inside folders (Memoa 2.0)", () => {
+  it("leaves `parentId` out of top-level groups, so groups from before folders could nest sync unchanged", async () => {
+    const group = { name: "G", color: "yellow", sort_order: 0, created_at: 1, updated_at: 1 };
+
+    vi.mocked(db.select).mockImplementation(
+      (_schema, query) =>
+        Promise.resolve(
+          query.startsWith("SELECT * FROM groups")
+            ? [
+                { ...group, id: "top", parent_id: null },
+                { ...group, id: "inside", parent_id: "top" },
+              ]
+            : [],
+        ) as never,
+    );
+
+    const rows = await sqliteStore.rows();
+
+    expect(rows.get("top")?.fields).toEqual({ name: "G", color: "yellow", sortOrder: 0, createdAt: 1, updatedAt: 1 });
+
+    expect(rows.get("inside")?.fields.parentId).toBe("top");
+
+    vi.mocked(db.select).mockReset();
+  });
+
+  it("maps parentId to the groups table's parent_id column", () => {
+    expect(COLUMNS.group.map.parentId).toBe("parent_id");
+  });
+});
+
 describe("a catch-up with many changes", () => {
   it("still names the notes another device created", async () => {
     vi.mocked(db.select).mockReset().mockResolvedValue([]);

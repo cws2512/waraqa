@@ -1,29 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- Source of every app icon size: regenerate with `pnpm tauri icon src-tauri/icons/app-icon.svg`. -->
+  <!-- Memoa app icon (Memoa 2.0). Source of every app icon size: regenerate with
+       `pnpm tauri icon src-tauri/icons/app-icon.svg -o <temp folder>`, then copy the sizes that
+       exist here and in gen/android/app/src/main/res (docs/memoa-rebrand-checklist.md). -->
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#14776c"/>
-      <stop offset="1" stop-color="#0d4f48"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb74d"/>
+      <stop offset="1" stop-color="#f57c00"/>
     </linearGradient>
-    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fff176"/>
-      <stop offset="1" stop-color="#fdd835"/>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffbe6"/>
+      <stop offset="1" stop-color="#ffe98a"/>
     </linearGradient>
   </defs>
 
   <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
 
-  <g transform="rotate(-6 512 512)">
+  <g transform="rotate(-5 512 512)">
     <!-- shadow -->
-    <path d="M252 262h540v400L622 832H252z" fill="#000" opacity="0.22" transform="translate(14 22)"/>
-    <!-- the note, with its bottom corner peeled up -->
-    <path d="M232 232h560v420L612 832H232z" fill="url(#paper)"/>
-    <path d="M612 832V692q0-40 40-40h140z" fill="#f9a825"/>
-    <!-- three lines of writing, aligned to the right like Arabic text -->
-    <g stroke="#8d5b0a" stroke-width="40" stroke-linecap="round" opacity="0.75">
-      <path d="M352 372h360"/>
-      <path d="M432 492h280"/>
-      <path d="M512 612h50"/>
+    <path d="M262 252h520v430L612 852H262z" fill="#7a3a00" opacity="0.25" transform="translate(12 24)"/>
+    <!-- the memo, with its bottom corner folded -->
+    <path d="M242 232h540v430L612 832H242z" fill="url(#paper)"/>
+    <path d="M612 832V702q0-40 40-40h130z" fill="#ffc94d"/>
+    <!-- the top band, like a memo pad's -->
+    <path d="M242 232h540v96H242z" fill="#ffd54f"/>
+    <!-- three lines of writing -->
+    <g stroke="#b26a00" stroke-width="40" stroke-linecap="round" opacity="0.8">
+      <path d="M332 440h360"/>
+      <path d="M332 550h300"/>
+      <path d="M332 660h170"/>
     </g>
   </g>
 </svg>

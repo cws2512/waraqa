@@ -1,9 +1,9 @@
 ---
-title: Waraqa on Android
+title: Memoa on Android
 nav_order: 8
 ---
 
-# Waraqa on Android
+# Memoa on Android
 {: .no_toc }
 
 Your notes as colored cards on the phone, plus a home-screen widget.
@@ -14,7 +14,7 @@ Your notes as colored cards on the phone, plus a home-screen widget.
 
 ---
 
-Phones don't have a desktop for floating notes, so on Android Waraqa is a regular app: a grid of
+Phones don't have a desktop for floating notes, so on Android Memoa is a regular app: a grid of
 colored cards, and a full-screen editor. To get it, see
 [Getting started](getting-started.md#install-on-android). To see your PC's notes here, sign in under
 **Settings → Google Drive sync** with the same Google account ([Sync](sync.md)).
@@ -51,7 +51,7 @@ Trash and Settings. The group you open there is also the group the widget shows.
 
 The widget is the phone's version of notes on the desktop.
 
-1. Touch and hold an empty spot on the home screen, tap **Widgets**, find **Waraqa**, and drag it
+1. Touch and hold an empty spot on the home screen, tap **Widgets**, find **Memoa**, and drag it
    where you want it.
 2. It shows the notes of the group you last opened in the app as a stack of cards. Swipe the top
    card down for the next note or up for the previous one; tap a card to open that note.
@@ -60,22 +60,22 @@ The widget is the phone's version of notes on the desktop.
 
 ## Commands on the app icon
 
-Touch and hold the Waraqa icon on the home screen or in the app list, then tap **New note**,
+Touch and hold the Memoa icon on the home screen or in the app list, then tap **New note**,
 **Find a note** or **Reminders**. A new note goes in the group you last opened in the app. To keep a
 command as its own icon, drag it from that menu to the home screen.
 
-The commands show up after you've opened Waraqa once, in the phone's language.
+The commands show up after you've opened Memoa once, in the phone's language.
 
-## Share to Waraqa
+## Share to Memoa
 
-In another app (browser, messages, …) choose **Share → Waraqa**: the shared text becomes a new note
+In another app (browser, messages, …) choose **Share → Memoa**: the shared text becomes a new note
 and opens for editing.
 
-You can share a **picture** too, such as a receipt or a screenshot. Waraqa first asks for its size and
+You can share a **picture** too, such as a receipt or a screenshot. Memoa first asks for its size and
 quality; choose **Large** when small print must stay readable. **Insert** makes a new note with the
 picture, and the text that came with it below. **Cancel** or the back button makes no note.
 
-Share one picture at a time: with several selected, Waraqa isn't in the share menu. If it says the
+Share one picture at a time: with several selected, Memoa isn't in the share menu. If it says the
 picture can't be opened, save it as a JPG first.
 
 ## Reminders and notifications
@@ -91,7 +91,7 @@ another device, open the phone app once: until then a new reminder doesn't ring 
 
 The phone syncs about every 15 minutes while it has a network (Android doesn't allow more often): it
 sends your last edits, brings other devices' changes, updates the widget, and tells you which notes
-changed. Open Waraqa once after installing or updating it, so this can start.
+changed. Open Memoa once after installing or updating it, so this can start.
 
-If the widget stays old, the phone may be stopping Waraqa to save battery: in the phone's settings,
-under **Apps → Waraqa → Battery**, choose **Unrestricted**.
+If the widget stays old, the phone may be stopping Memoa to save battery: in the phone's settings,
+under **Apps → Memoa → Battery**, choose **Unrestricted**.

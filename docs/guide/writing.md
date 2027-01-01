@@ -98,7 +98,7 @@ of code. Write each detail that changes as a **placeholder**, a name in double b
 
 1. Mark the note once: **☰ → Has placeholders** (on Android, **⋮ → Has placeholders**). Other notes
    aren't affected, so double braces in them stay plain text. The mark syncs to your other devices.
-   Update Waraqa on all of them first: if one updated later doesn't show the mark, turn it off and
+   Update Memoa on all of them first: if one updated later doesn't show the mark, turn it off and
    on again.
 2. Click the page icon that now shows at the top of the note, or press `Alt+C`. Select some text
    first to use only that part, so one note can hold many formulas or messages.
@@ -183,7 +183,7 @@ A note holds about 1.5 MB of pictures, because the whole note syncs again after 
 lose their hidden details, such as where they were taken, and animated pictures become still ones.
 
 {: .warning }
-Update Waraqa on **all** your devices before you add pictures. Version 0.1.19 and older show a note
+Update Memoa on **all** your devices before you add pictures. Version 0.1.19 and older show a note
 with a picture as blank, and typing in it there replaces the note.
 
 ## Links between notes

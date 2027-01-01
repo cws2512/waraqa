@@ -36,7 +36,14 @@ export const COLUMNS = {
   },
   group: {
     table: "groups",
-    map: { name: "name", color: "color", sortOrder: "sort_order", createdAt: "created_at", updatedAt: "updated_at" },
+    map: {
+      name: "name",
+      color: "color",
+      sortOrder: "sort_order",
+      parentId: "parent_id",
+      createdAt: "created_at",
+      updatedAt: "updated_at",
+    },
   },
   tag: {
     table: "tags",
@@ -79,7 +86,14 @@ const BOOLEAN_FIELDS = new Set(["pinned", "locked", "fillIn"]);
  * Fields added after release are left out while they hold their default, so notes recorded before
  * stay unchanged (no re-upload of every note) and older app versions see what they always saw.
  */
-const OMIT_DEFAULT: Record<string, unknown> = { locked: false, fillIn: false, paper: null, sortOrder: null };
+const OMIT_DEFAULT: Record<string, unknown> = {
+  locked: false,
+  fillIn: false,
+  paper: null,
+  sortOrder: null,
+  // A group's folder (Memoa 2.0): top-level groups, all of them before folders could nest, stay as they were.
+  parentId: null,
+};
 
 type TableType = keyof typeof COLUMNS;
 

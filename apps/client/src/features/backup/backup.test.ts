@@ -26,6 +26,18 @@ const template = (id: string) => ({
 });
 
 describe("Backup", () => {
+  it("keeps the backup format (app waraqa, version 1) and reads groups from before folders as top-level", () => {
+    const group = { id: "g", name: "Work", color: "blue", sort_order: 0, created_at: 1, updated_at: 1 };
+
+    expect(Backup.shape.app.value).toBe("waraqa");
+
+    expect(Backup.shape.version.value).toBe(1);
+
+    expect(Backup.shape.groups.element.parse(group).parent_id).toBeNull();
+
+    expect(Backup.shape.groups.element.parse({ ...group, parent_id: "p" }).parent_id).toBe("p");
+  });
+
   it("reads notes from backups made before placeholders as unmarked", () => {
     const old = {
       id: "n",

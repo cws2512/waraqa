@@ -5,6 +5,7 @@ import { translate, type Key } from "../../i18n";
 import type { IconName } from "../../lib/Icon";
 import { menuIcon } from "../../lib/menuIcon";
 import { listGroups } from "../groups/groups";
+import { flattenTree } from "../groups/tree";
 import { useSettings } from "../settings/settings";
 
 export type TrayActions = {
@@ -55,9 +56,10 @@ export async function refreshTray(actions: TrayActions) {
       checked: device.visibleGroup === null,
       action: () => void actions.showGroup(null),
     }),
-    ...groups.map((g) =>
+    // Subgroups under their group, a step further in (Memoa 2.0).
+    ...flattenTree(groups).map(({ group: g, depth }) =>
       CheckMenuItem.new({
-        text: g.name,
+        text: `${"\u2003".repeat(depth)}${g.name}`,
         checked: device.visibleGroup === g.id,
         action: () => void actions.showGroup(g.id),
       }),

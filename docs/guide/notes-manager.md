@@ -16,7 +16,7 @@ Every note as a card: groups, tags, search, archive and trash.
 
 ![The Notes Manager: groups in the sidebar, search and filters above colored note cards](../assets/screenshots/manager.jpg)
 
-Open it from the tray icon or with `Ctrl+Alt+M`. Closing it only hides it; Waraqa keeps running in
+Open it from the tray icon or with `Ctrl+Alt+M`. Closing it only hides it; Memoa keeps running in
 the tray.
 
 ## Cards
@@ -47,7 +47,13 @@ first.
 Groups are like folders for notes, for example *Home* and *Work*.
 
 - **Make a group:** click **+** next to **Groups** in the sidebar.
-- **Rename or delete** a group: right-click it.
+- **Groups inside groups:** right-click a group → **New subgroup**. Subgroups show under their group,
+  a step further in; click the arrow beside a group to fold its subgroups away or show them again
+  (remembered on each device). Right-click → **Move to…** puts a group inside another one or back at
+  the top level; a group can't go inside itself or its own subgroups. Android shows the same tree
+  in its side menu.
+- **Rename or delete** a group: right-click it. Deleting a group moves its subgroups up one level,
+  and its notes to **No group**; no note is deleted.
 - **Move a note** to a group: drag its card onto the group (or onto **No group**), or pick the
   group in the note's options (`Alt+O`).
 
@@ -104,7 +110,7 @@ Write `!word` to leave out notes with that word. The list on the right picks how
 - **Archive** (`Alt+Shift+A`) takes a note off the desktop and out of the list without deleting
   it. Find it under **Archive** in the sidebar, where **Unarchive** brings it back.
 - **Move to trash** (`Alt+Shift+Delete`) moves a note to **Trash**. The ↺ icon there restores it.
-- **Delete forever** and **Empty trash** can't be undone, so Waraqa asks first and says exactly
+- **Delete forever** and **Empty trash** can't be undone, so Memoa asks first and says exactly
   what will go. Nothing is deleted until you press the red button.
 
 {: .tip }
