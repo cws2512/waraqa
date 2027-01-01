@@ -3,6 +3,24 @@
 What changed in each version of Waraqa, newest first. Downloads are on the
 [Releases page](https://github.com/aaltatan/waraqa/releases).
 
+## Memoa 2.0.2 — unreleased
+
+### Changed
+
+- Rolling a note up and unrolling it both keep its **top-right corner** still on Windows: it grows to
+  the left and shrinks toward its right edge, so a note at the right edge of the screen stays there.
+  If growing would take part of it off the screen, it stops at the left edge or moves up above the
+  taskbar (any monitor, 100 % to 200 % scaling). Size and place change in one step, without a jump.
+- The preset colors are clearly more vivid, like sticky-note paper, in the standard and bright
+  palettes (white and gray stay; dark text keeps at least WCAG AA 4.5:1). The Android widget uses the
+  same colors.
+
+### Fixed
+
+- A rolled-up note's title bar could still show buttons such as **×** and **+**. It now holds only
+  the title: the bar switches before the window shrinks, and stays right even if a step of rolling
+  up or unrolling fails or a note was restored rolled up without a saved size.
+
 ## Memoa 2.0.1 — unreleased
 
 ### Fixed

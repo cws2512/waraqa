@@ -32,8 +32,9 @@ Windows 바탕화면에 떠 있는 포스트잇 메모를, 내 Google Drive를 �
 - **빠른 Inbox** (1.1): `Ctrl+Alt+I` → 한 줄 입력 → Enter로 지정한 Inbox 그룹에 바로 저장. 클립보드는 읽지 않습니다.
 - **창 격자 정렬 + 되돌리기** (1.1): 트레이 → 열린 창 → 격자 정렬. 지금 보이는 메모만, 마우스가 있는 모니터에서 정렬하고, 한 번에 원래 자리로 되돌릴 수 있습니다.
 - **제목 우클릭 상자** (2.0): 제목줄을 우클릭하면 바로 아래에 제목 입력칸(Enter 저장 · Esc 취소, 한글 조합 중에도 안전)과 색상 팔레트가 열립니다. 하단 서식 막대의 색상 버튼은 Windows에서 빠졌습니다.
-- **오른쪽 끝 접힘 메모** (2.0): 화면 오른쪽 끝에서 접어 둔 메모를 펼치면 화면 안쪽으로 들어오고, 다시 접으면 오른쪽 끝으로 돌아갑니다(모니터 여러 대·배율 지원).
-- **더 선명한 메모 색** (2.0): 기본 팔레트를 한 단계 진하게(색 이름은 그대로, 글자 대비 9.8:1 이상).
+- **우상귀 기준 접기·펼치기** (2.0.2): 접을 때와 펼칠 때 모두 메모의 오른쪽 위 모서리가 그대로 있어, 오른쪽 끝의 메모는 오른쪽 끝에 붙은 채 왼쪽으로 넓어집니다. 화면을 벗어나면 안쪽으로 보정합니다(모니터 여러 대·배율 지원).
+- **접힌 메모는 제목만** (2.0.2): 접힌 제목줄에는 버튼·아이콘 없이 제목만 보입니다.
+- **고채도 메모 색** (2.0.2): 기본·선명 팔레트의 유채색을 포스트잇처럼 선명하게(색 이름은 그대로, 흰색·회색 유지, 글자 대비 WCAG AA 4.5:1 이상).
 - **그룹 안의 그룹** (2.0): 하위 그룹을 만들고 접기·펼치기(Notes Manager, Android). 기존 그룹·백업·동기화와 호환.
 - **Android**: 색 카드 목록, 전체 화면 편집기, 홈 화면 위젯, 다른 앱에서 공유 → Memoa.
 - **어디서나**: 서식 있는 글, 체크리스트, 표(합계), 그림, 그룹·태그·보관·휴지통, 미리 알림, 버전 기록, 한국어 업무 템플릿.
@@ -109,8 +110,9 @@ this README's source.
 - **Quick Inbox** (1.1): `Ctrl+Alt+I`, type a line, Enter saves it to your chosen Inbox group. It never reads the clipboard.
 - **Grid arrangement with Undo** (1.1): Tray → Open windows → Arrange in a grid. Only the notes shown on the screen under the mouse move, and one click puts them back.
 - **Title box** (2.0): right-click a note's title bar for the title itself (Enter saves, Esc cancels, safe while typing Korean) and its colors, right under the title bar. Windows' formatting bar no longer has a color button.
-- **Right-edge roll-up** (2.0): a note rolled up at the screen's right edge unrolls inside the screen and rolls back to the edge (any monitor, any scaling).
-- **More vivid colors** (2.0): the preset palette is one step stronger (same color names, dark text at 9.8:1 or more).
+- **Top-right roll-up** (2.0.2): rolling up and unrolling both keep the note's top-right corner still, so a note at the right edge stays there and grows to the left; it is moved inside when it would leave the screen (any monitor, any scaling).
+- **Title-only rolled notes** (2.0.2): a rolled-up note's title bar shows the title and no buttons or icons.
+- **Vivid colors** (2.0.2): the standard and bright palettes are clearly more saturated, like sticky notes (same color names, white and gray kept, text contrast at WCAG AA 4.5:1 or more).
 - **Groups inside groups** (2.0): subgroups that fold and unfold, in the Notes Manager and on Android; existing groups, backups and sync stay compatible.
 - **Android**: colored cards, a full-screen editor, a home-screen widget and Share → Memoa.
 - **Everywhere**: rich text, checklists, tables with sums, pictures, groups, tags, archive, trash, reminders, version history.

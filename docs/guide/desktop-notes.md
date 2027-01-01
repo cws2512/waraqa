@@ -61,12 +61,13 @@ A rolled-up note is a slim strip with nothing but its title: no buttons, so it t
 To unroll it, double-click it or press **Esc**; right-click it for the title box with every other
 command.
 
-A note rolled up at the **right edge** of the screen unrolls to the left, so all of it, right side
-included, stays on the screen (the same at the bottom edge, on any monitor and at any display
-scaling, such as 125 % or 150 %). Roll it up again and it goes back to
-where it was at the right edge. If you drag the unrolled note somewhere else first, it rolls up
-where you left it instead. An unrolled note that touches the right edge keeps touching it when it
-rolls up.
+Rolling up and unrolling both turn about the note's **top-right corner**: that corner stays where
+it is, so an unrolled note grows to the left and down, and rolling it up shrinks it toward that
+corner. A note at the **right edge** of the screen therefore stays on that edge either way. When
+growing to the left or down would take part of the note off the screen, it stops at the screen's
+left edge or moves up above the taskbar instead, on any monitor and at any display scaling (such as
+125 % or 150 %). If unrolling had to move it like that, rolling it up again takes it back to where it
+was rolled up, unless you dragged it in between.
 
 ## Title and color
 

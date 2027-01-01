@@ -41,9 +41,11 @@ Every feature on one page, in short. For step-by-step help with pictures, start 
   (keep dragging to pull it free). Resizing works the same way: the edge you drag snaps to the
   screen edge or lines up with another note's edge. **Double-click** the title bar to roll it up to
   just the title, and again to unroll (**Esc** works too). A rolled-up note is a slim strip showing
-  only its title, without buttons; right-click it for the title box. A note rolled up at the
-  screen's right edge moves left as it unrolls, so none of it ends up off the screen, and goes back to the right edge when you roll it up
-  again (unless you moved it in between). This works on every monitor and at any display scaling.
+  only its title, without buttons; right-click it for the title box. Rolling up and unrolling keep
+  the note's top-right corner where it is, so a note grows to the left and shrinks toward its right
+  edge. When growing would take part of it off the screen, it stops at the left edge or moves up
+  above the taskbar; rolling it up again then takes it back to where it was (unless you moved it in
+  between). This works on every monitor and at any display scaling.
 - **Title and color:** right-click the title bar. A small box opens under it with the title to edit
   (**Enter** saves, **Esc** or a click elsewhere cancels; typing Korean or Japanese works, since
   Enter and Esc wait for the input method) and the note's colors: click a color to use it at once
