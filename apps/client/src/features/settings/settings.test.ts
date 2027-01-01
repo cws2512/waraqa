@@ -16,7 +16,7 @@ vi.mock("../../i18n", () => ({ applyDocumentLang: vi.fn(), translate: vi.fn() })
 
 const db = await import("../../db");
 
-const { savePrefs } = await import("./settings");
+const { DEFAULT_HOTKEYS, dedupeNewHotkey, savePrefs, SMEMO_HOTKEYS, withNewHotkeys } = await import("./settings");
 
 let run: (sql: string, params?: unknown[]) => unknown[];
 
@@ -63,4 +63,34 @@ it("replaces a damaged row", async () => {
   await savePrefs({ theme: "dark" });
 
   expect(saved()).toEqual({ theme: "dark" });
+});
+
+it("starts a new hotkey unassigned when the user already gave its key to another action", () => {
+  const mine = { ...DEFAULT_HOTKEYS, manager: "Ctrl+Alt+I" };
+
+  expect(dedupeNewHotkey(mine, "quickInbox").quickInbox).toBe("");
+
+  expect(dedupeNewHotkey(DEFAULT_HOTKEYS, "quickInbox").quickInbox).toBe("Ctrl+Alt+I");
+});
+
+it("gives Quick Inbox its free default in both presets", () => {
+  expect(DEFAULT_HOTKEYS.quickInbox).toBe("Ctrl+Alt+I");
+
+  expect(SMEMO_HOTKEYS.quickInbox).toBe("Ctrl+Alt+I");
+
+  for (const map of [DEFAULT_HOTKEYS, SMEMO_HOTKEYS]) {
+    expect(Object.values(map).filter((key) => key === "Ctrl+Alt+I")).toHaveLength(1);
+  }
+});
+
+it("checks a new hotkey only while it is missing from the saved map", () => {
+  const mine = { ...DEFAULT_HOTKEYS, manager: "Ctrl+Alt+I" };
+
+  // Saved before Quick Inbox existed: its default would clash, so it starts unassigned.
+  expect(withNewHotkeys({ manager: "Ctrl+Alt+I" }, mine).quickInbox).toBe("");
+
+  // Saved by this version: the user's own value stays as it is.
+  const chosen = { ...DEFAULT_HOTKEYS, quickInbox: "Ctrl+Alt+J" };
+
+  expect(withNewHotkeys({ quickInbox: "Ctrl+Alt+J" }, chosen).quickInbox).toBe("Ctrl+Alt+J");
 });

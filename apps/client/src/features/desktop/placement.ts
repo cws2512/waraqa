@@ -68,3 +68,96 @@ export function adjacent(
     height: size.height,
   };
 }
+
+/** A note's rectangle with its note id (physical px, without the shadow margin). */
+export type NoteRect = Rect & { id: string };
+
+/**
+ * Reading order: top to bottom in rows, left to right inside a row. A note starts a new row when
+ * its top is below the first note of the current row by more than half that note's height.
+ */
+export function readingOrder(notes: NoteRect[]): NoteRect[] {
+  const byTop = [...notes].sort((a, b) => a.y - b.y || a.x - b.x);
+
+  const rows: NoteRect[][] = [];
+
+  for (const n of byTop) {
+    const row = rows.at(-1);
+
+    const first = row?.[0];
+
+    if (row && first && n.y - first.y <= first.height / 2) {
+      row.push(n);
+    } else {
+      rows.push([n]);
+    }
+  }
+
+  return rows.flatMap((row) => row.sort((a, b) => a.x - b.x || a.y - b.y));
+}
+
+/**
+ * A grid for the notes on one screen. Reading order is kept, the column count gives cells closest
+ * to the notes' average shape, and each note keeps its size unless its cell is smaller (it never
+ * grows). Notes that don't fit even in `min`-size cells come back in `left` and stay where they are.
+ * Physical px; `area` (the work area, without the taskbar) may start at negative coordinates, for a
+ * monitor left of or above the primary one.
+ */
+export function gridLayout(
+  notes: NoteRect[],
+  area: Rect,
+  gap: number,
+  min: { width: number; height: number },
+): { placed: NoteRect[]; left: string[] } {
+  if (notes.length === 0) {
+    return { placed: [], left: [] };
+  }
+
+  const order = readingOrder(notes);
+
+  const aspect = order.reduce((sum, n) => sum + n.width / Math.max(1, n.height), 0) / order.length;
+
+  let best: { cols: number; cw: number; ch: number; score: number } | null = null;
+
+  for (let cols = 1; cols <= order.length; cols++) {
+    const rows = Math.ceil(order.length / cols);
+
+    const cw = Math.floor((area.width - gap * (cols + 1)) / cols);
+
+    const ch = Math.floor((area.height - gap * (rows + 1)) / rows);
+
+    if (cw < min.width || ch < min.height) {
+      continue;
+    }
+
+    const score = Math.abs(Math.log(cw / ch / aspect));
+
+    if (!best || score < best.score) {
+      best = { cols, cw, ch, score };
+    }
+  }
+
+  // Too many notes for this screen: as many minimum-size cells as fit.
+  best ??= {
+    cols: Math.max(1, Math.floor((area.width - gap) / (min.width + gap))),
+    cw: min.width,
+    ch: min.height,
+    score: 0,
+  };
+
+  const { cols, cw, ch } = best;
+
+  const rows = Math.max(1, Math.floor((area.height - gap) / (ch + gap)));
+
+  const capacity = cols * rows;
+
+  const placed = order.slice(0, capacity).map((n, i) => ({
+    id: n.id,
+    x: area.x + gap + (i % cols) * (cw + gap),
+    y: area.y + gap + Math.floor(i / cols) * (ch + gap),
+    width: Math.max(min.width, Math.min(n.width, cw)),
+    height: Math.max(min.height, Math.min(n.height, ch)),
+  }));
+
+  return { placed, left: order.slice(capacity).map((n) => n.id) };
+}

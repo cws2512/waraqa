@@ -4,6 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { z } from "zod";
 import * as desktop from "../../features/desktop/desktop";
 import { applyHotkeys } from "../../features/desktop/hotkeys";
+import { listenForInbox, openInbox } from "../../features/inbox/capture";
 import { refreshTray, type TrayActions } from "../../features/desktop/tray";
 import { seedDefaultTemplates } from "../../features/notes/seedTemplates";
 import { autoBackup } from "../../features/backup/backup";
@@ -32,6 +33,7 @@ export async function showManager() {
 const actions: TrayActions = {
   newNote: desktop.newNote,
   quickCapture: desktop.captureClipboard,
+  quickInbox: openInbox,
   showAll: desktop.showAll,
   hideAll: desktop.hideAll,
   showOpenWindows: desktop.showOpenNotes,
@@ -40,6 +42,8 @@ const actions: TrayActions = {
   toggleOnTopWindows: desktop.toggleAlwaysOnTopAll,
   bringToFront: desktop.bringToFront,
   cascade: desktop.cascade,
+  arrangeGrid,
+  undoGrid: desktop.undoGrid,
   showGroup: desktop.showGroup,
   manager: () => {
     setView({ kind: "notes" });
@@ -59,6 +63,17 @@ const actions: TrayActions = {
     return invoke("quit");
   },
 };
+
+/** Grid arrangement from the tray; says so when some notes had no room and stayed where they were. */
+async function arrangeGrid() {
+  const { left } = await desktop.arrangeGrid();
+
+  if (left > 0) {
+    const lang = useSettings.getState().prefs.language;
+
+    await invoke("show_info", { title: translate(lang, "app.name"), text: translate(lang, "grid.left", { n: left }) });
+  }
+}
 
 async function scheduleReminders() {
   const { prefs, device } = useSettings.getState();
@@ -100,6 +115,7 @@ function applyDeviceHotkeys() {
     manager: actions.manager,
     search: findNote,
     recentNotes,
+    quickInbox: openInbox,
   });
 }
 
@@ -152,6 +168,9 @@ export async function startDesktop() {
   const reschedule = debounce(() => void scheduleReminders(), 500);
 
   await listen<string>("jump", (e) => runJump(e.payload));
+
+  // Quick Inbox: the window sends the line, the manager saves it.
+  await listenForInbox();
 
   runJump(await invoke<string | null>("take_launch"));
 

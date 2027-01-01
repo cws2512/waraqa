@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adjacent, type Rect } from "./placement";
+import { adjacent, gridLayout, readingOrder, type NoteRect, type Rect } from "./placement";
 
 const screen: Rect = { x: 0, y: 0, width: 1000, height: 800 };
 
@@ -74,5 +74,75 @@ describe("placing a new note next to the note it was opened from", () => {
     expect(spot.x + spot.width).toBeLessThanOrEqual(area.x + area.width);
 
     expect(spot.y + spot.height).toBeLessThanOrEqual(area.y + area.height);
+  });
+});
+
+const note = (id: string, x: number, y: number, width = 260, height = 240): NoteRect => ({ id, x, y, width, height });
+
+describe("arranging the notes of one screen in a grid", () => {
+  const min = { width: 160, height: 120 };
+
+  const overlap = (a: Rect, b: Rect) =>
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+  it("keeps reading order and the sizes that fit", () => {
+    const area = { x: 0, y: 0, width: 1920, height: 1040 };
+
+    const { placed, left } = gridLayout([note("b", 900, 10), note("a", 10, 10), note("c", 10, 600)], area, 12, min);
+
+    expect(placed.map((p) => p.id)).toEqual(["a", "b", "c"]);
+
+    expect(placed[0]).toMatchObject({ x: 12, y: 12, width: 260, height: 240 });
+
+    expect(left).toEqual([]);
+  });
+
+  it("puts notes at slightly different heights in one row", () => {
+    expect(readingOrder([note("b", 500, 40), note("a", 10, 0), note("c", 10, 400)]).map((n) => n.id)).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+  });
+
+  it("stays on a monitor left of the primary one (negative x)", () => {
+    const area = { x: -1920, y: 0, width: 1920, height: 1040 };
+
+    const { placed } = gridLayout([note("a", -1500, 100), note("b", -800, 100)], area, 12, min);
+
+    expect(placed.every((p) => p.x >= -1920 && p.x + p.width <= 0)).toBe(true);
+  });
+
+  it("keeps the scaled gap at 150%", () => {
+    const area = { x: 0, y: 0, width: 2880, height: 1560 };
+
+    const { placed } = gridLayout([note("a", 0, 0, 390, 360), note("b", 500, 0, 390, 360)], area, 18, {
+      width: 240,
+      height: 180,
+    });
+
+    const [first, second] = placed;
+
+    expect(first && second && second.x - (first.x + first.width)).toBeGreaterThanOrEqual(18);
+  });
+
+  it("shrinks big notes to their cell, never overlaps, and leaves the ones that don't fit", () => {
+    const area = { x: 0, y: 0, width: 400, height: 300 };
+
+    const many = Array.from({ length: 10 }, (_, i) => note(String(i), i * 10, 0, 800, 600));
+
+    const { placed, left } = gridLayout(many, area, 12, min);
+
+    expect(placed.length).toBeGreaterThan(0);
+
+    expect(placed.every((p) => p.x + p.width <= 400 && p.y + p.height <= 300)).toBe(true);
+
+    expect(placed.every((p, i) => placed.every((q, j) => i === j || !overlap(p, q)))).toBe(true);
+
+    expect(placed.length + left.length).toBe(10);
+  });
+
+  it("does nothing without notes", () => {
+    expect(gridLayout([], screen, 12, min)).toEqual({ placed: [], left: [] });
   });
 });

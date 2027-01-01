@@ -107,6 +107,8 @@ pub fn run() {
             #[cfg(desktop)]
             windows::open_fill,
             #[cfg(desktop)]
+            windows::open_inbox,
+            #[cfg(desktop)]
             windows::show_info,
             #[cfg(desktop)]
             windows::note_focused,
@@ -116,6 +118,10 @@ pub fn run() {
             windows::focus_next_note,
             #[cfg(desktop)]
             windows::cascade_notes,
+            #[cfg(desktop)]
+            windows::grid_targets,
+            #[cfg(desktop)]
+            windows::place_notes,
             auth::auth_sign_in,
             auth::auth_token,
             auth::auth_sign_out,

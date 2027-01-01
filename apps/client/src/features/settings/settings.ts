@@ -88,6 +88,8 @@ const Hotkeys = z.object({
   search: z.string().catch("Ctrl+Alt+K"),
   quickCapture: z.string().catch("Ctrl+Alt+V"),
   recentNotes: z.string().catch("Ctrl+Alt+O"),
+  /** Quick Inbox: a one-line box that saves straight into the Inbox group (features/inbox). */
+  quickInbox: z.string().catch("Ctrl+Alt+I"),
 });
 
 export type HotkeyAction = keyof z.infer<typeof Hotkeys>;
@@ -98,7 +100,7 @@ export type HotkeyMap = z.infer<typeof Hotkeys>;
 /** Every hotkey, in the order Settings lists them. */
 export const HOTKEY_ACTIONS = Hotkeys.keyof().options;
 
-/** Waraqa's own shortcuts: Ctrl+Alt+N/S/F/G/M/K/V, and O for Recent notes. */
+/** Waraqa's own shortcuts: Ctrl+Alt+N/S/F/G/M/K/V, O for Recent notes and I for Quick Inbox. */
 export const DEFAULT_HOTKEYS: HotkeyMap = Hotkeys.parse({});
 
 /** Which shortcut preset Settings applied last; "custom" once a key is changed by hand. */
@@ -121,7 +123,36 @@ export const SMEMO_HOTKEYS: HotkeyMap = {
   search: "Ctrl+Alt+F",
   quickCapture: "Ctrl+Alt+V",
   recentNotes: "Ctrl+Alt+O",
+  // Not one of SMemo's keys: the same as Memoa's own, free in both presets.
+  quickInbox: "Ctrl+Alt+I",
 };
+
+/**
+ * A hotkey added in an update must not take a key the user already gave another action: if the
+ * new action's default is in use, it starts unassigned (the user can pick one in Settings).
+ */
+export function dedupeNewHotkey(map: HotkeyMap, action: HotkeyAction): HotkeyMap {
+  const key = map[action];
+
+  const taken = HOTKEY_ACTIONS.some((other) => other !== action && map[other] === key);
+
+  return key && taken ? { ...map, [action]: "" } : map;
+}
+
+/** Actions added after the first release of the hotkey settings (checked by withNewHotkeys). */
+const NEW_HOTKEYS: HotkeyAction[] = ["quickInbox"];
+
+/**
+ * Hotkeys that are new in this version and missing from the saved map get their default only when
+ * no other action already uses that key. Once saved, the user's own choice is never changed here.
+ */
+export function withNewHotkeys(saved: unknown, map: HotkeyMap): HotkeyMap {
+  const stored = z.record(z.string(), z.unknown()).safeParse(saved);
+
+  const known = stored.success ? stored.data : {};
+
+  return NEW_HOTKEYS.reduce((m, action) => (action in known ? m : dedupeNewHotkey(m, action)), map);
+}
 
 /** Two hotkey maps are the same when every action has the same accelerator. */
 export function sameHotkeys(a: HotkeyMap, b: HotkeyMap): boolean {
@@ -160,6 +191,17 @@ export const DeviceSettings = z.object({
   hotkeyBackup: Hotkeys.nullable().catch(null),
   /** Group shown on the desktop; null = all notes. */
   visibleGroup: z.string().nullable().catch(null),
+  /** Quick Inbox saves into this group (by ID, never by name); null or a deleted group = no group. */
+  inboxGroupId: z.string().nullable().catch(null),
+  /** Where the notes stood before the last grid arrangement, for Undo (note rects, physical px, this device only). */
+  gridUndo: z
+    .object({
+      at: z.number(),
+      monitor: z.string(),
+      rects: z.array(z.object({ id: z.string(), x: z.number(), y: z.number(), width: z.number(), height: z.number() })),
+    })
+    .nullable()
+    .catch(null),
   fadeUnfocused: z.boolean().catch(false),
   /** A soft shadow under desktop notes (the window keeps its margin for it either way). */
   noteShadow: z.boolean().catch(true),
@@ -275,7 +317,17 @@ async function writeDevice(value: DeviceSettings) {
 export async function loadSettings() {
   const prefs = Prefs.parse(await readJson("settings"));
 
-  const device = DeviceSettings.parse(await readJson("device_settings"));
+  const raw = await readJson("device_settings");
+
+  const parsed = DeviceSettings.parse(raw);
+
+  const savedHotkeys = z.object({ hotkeys: z.unknown() }).safeParse(raw);
+
+  // A hotkey new in this version doesn't take a key the user already gave another action.
+  const device = {
+    ...parsed,
+    hotkeys: withNewHotkeys(savedHotkeys.success ? savedHotkeys.data.hotkeys : {}, parsed.hotkeys),
+  };
 
   applyDocumentLang(prefs.language);
 

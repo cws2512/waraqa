@@ -3,6 +3,23 @@
 What changed in each version of Waraqa, newest first. Downloads are on the
 [Releases page](https://github.com/aaltatan/waraqa/releases).
 
+## Memoa 1.1 — unreleased
+
+### Added
+
+- **Quick Inbox** on Windows: press `Ctrl+Alt+I` anywhere (or tray → **Quick Inbox note**), type one
+  line and press `Enter`. It becomes a new note in the group chosen under **Settings → This computer →
+  Quick Inbox group**, without opening a window. It never reads the clipboard, works offline, and
+  leaves `Enter` and `Esc` to the input method while Korean is being composed. If you already gave
+  `Ctrl+Alt+I` to another action, Quick Inbox starts without a key instead of taking it.
+- **Arrange in a grid** on Windows: tray → **Open note windows → Arrange in a grid (this screen)**
+  lines up the notes shown on the screen under the mouse, inside its free area. Rolled-up, dot, hidden
+  and closed notes and other screens stay as they are. **Undo grid arrangement** puts them back.
+
+### Changed
+
+- The README is now in Korean and English, with links to this fork's releases.
+
 ## 0.1.25 — 2026-12-31
 
 **On Android, open Waraqa once after updating**, so it can start syncing while it's closed. **On

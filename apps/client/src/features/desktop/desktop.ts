@@ -8,7 +8,15 @@ import { saveDevice, useSettings, type Template } from "../settings/settings";
 import { fromTemplate } from "../notes/templates";
 import { recordNew } from "../notes/undo";
 import { getWindow, setWindow, WindowRow } from "./noteWindows";
-import { ADJACENT_GAP, adjacent, FALLBACK_OFFSET, NEW_NOTE_SIZE, type Rect } from "./placement";
+import {
+  ADJACENT_GAP,
+  adjacent,
+  FALLBACK_OFFSET,
+  gridLayout,
+  NEW_NOTE_SIZE,
+  type NoteRect,
+  type Rect,
+} from "./placement";
 
 /** Shows the note on this desktop (creating its window if needed) and remembers it as visible. */
 export async function openNote(id: string) {
@@ -200,6 +208,104 @@ export function focusNextNote() {
 
 export function cascade() {
   return invoke("cascade_notes");
+}
+
+const RectShape = z.object({ x: z.number(), y: z.number(), width: z.number(), height: z.number() });
+
+/** What windows.rs grid_targets reports: the monitor under the mouse and the notes shown on it. */
+const GridScope = z
+  .object({
+    monitor: z.string(),
+    area: RectShape,
+    scale: z.number(),
+    notes: z.array(RectShape.extend({ id: z.string() })),
+  })
+  .nullable();
+
+/** The smallest a note can be, in logical px; matches MIN_W / MIN_H in windows.rs. */
+const MIN_NOTE = { width: 160, height: 120 };
+
+/** Rolled-up and dot notes stay as they are in a grid arrangement (their flags are only in the database). */
+async function foldedNotes(ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) {
+    return new Set();
+  }
+
+  const rows = await select(
+    WindowRow,
+    `SELECT * FROM note_windows WHERE note_id IN (${ids.map((_, i) => `$${i + 1}`).join(", ")})`,
+    ids,
+  );
+
+  return new Set(rows.filter((r) => r.rolled_up || r.minimized).map((r) => r.note_id));
+}
+
+/**
+ * Tray → Open note windows → Arrange in a grid: the note windows shown on the monitor under the
+ * mouse, except rolled-up and dot ones, go into a grid inside its work area. Closed, hidden and
+ * other monitors' notes are left alone. Where the moved notes stood is saved first (this device
+ * only), so Undo always has it. Returns how many moved and how many didn't fit.
+ */
+export async function arrangeGrid(): Promise<{ moved: number; left: number }> {
+  const scope = GridScope.parse(await invoke("grid_targets"));
+
+  if (!scope) {
+    return { moved: 0, left: 0 };
+  }
+
+  const folded = await foldedNotes(scope.notes.map((n) => n.id));
+
+  const notes: NoteRect[] = scope.notes.filter((n) => !folded.has(n.id));
+
+  if (notes.length === 0) {
+    return { moved: 0, left: 0 };
+  }
+
+  const s = scope.scale;
+
+  const { placed, left } = gridLayout(notes, scope.area, Math.round(ADJACENT_GAP * s), {
+    width: Math.round(MIN_NOTE.width * s),
+    height: Math.round(MIN_NOTE.height * s),
+  });
+
+  const moving = new Set(placed.map((p) => p.id));
+
+  await saveDevice({
+    gridUndo: {
+      at: Date.now(),
+      monitor: scope.monitor,
+      rects: notes.filter((n) => moving.has(n.id)).map(({ id, x, y, width, height }) => ({ id, x, y, width, height })),
+    },
+  });
+
+  await invoke("place_notes", { places: placed.map((p) => ({ ...p, moveOnly: false })) });
+
+  return { moved: placed.length, left: left.length };
+}
+
+/**
+ * Tray → Undo grid arrangement: the notes go back to where they stood before the last arrangement,
+ * even if they were moved by hand since. Open ones move; closed or hidden ones get their saved spot
+ * back (they open there next time). A note rolled up since only moves, so it stays rolled up.
+ */
+export async function undoGrid() {
+  const snapshot = useSettings.getState().device.gridUndo;
+
+  if (!snapshot) {
+    return;
+  }
+
+  const folded = await foldedNotes(snapshot.rects.map((r) => r.id));
+
+  const skipped = z
+    .array(z.string())
+    .parse(await invoke("place_notes", { places: snapshot.rects.map((r) => ({ ...r, moveOnly: folded.has(r.id) })) }));
+
+  for (const r of snapshot.rects.filter((r) => skipped.includes(r.id))) {
+    await setWindow(r.id, { x: r.x, y: r.y, width: r.width, height: r.height });
+  }
+
+  await saveDevice({ gridUndo: null });
 }
 
 /** Shows one group's notes on the desktop (null = all notes). */

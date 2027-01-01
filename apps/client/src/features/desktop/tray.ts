@@ -10,6 +10,8 @@ import { useSettings } from "../settings/settings";
 export type TrayActions = {
   newNote: () => unknown;
   quickCapture: () => unknown;
+  /** The one-line Quick Inbox box (features/inbox). */
+  quickInbox: () => unknown;
   showAll: () => unknown;
   hideAll: () => unknown;
   /** Batch commands for the note windows open right now (never open a closed note). */
@@ -19,6 +21,9 @@ export type TrayActions = {
   toggleOnTopWindows: () => unknown;
   bringToFront: () => unknown;
   cascade: () => unknown;
+  /** Grid arrangement of the notes shown on the screen under the mouse, and its one-step Undo. */
+  arrangeGrid: () => unknown;
+  undoGrid: () => unknown;
   showGroup: (id: string | null) => unknown;
   manager: () => unknown;
   settings: () => unknown;
@@ -63,6 +68,7 @@ export async function refreshTray(actions: TrayActions) {
     items: [
       await item(t("manager.newNote"), "plus", actions.newNote),
       await item(t("tray.quickCapture"), "paste", actions.quickCapture),
+      await item(t("tray.quickInbox"), "inbox", actions.quickInbox),
       await separator(),
       await item(t("tray.showAll"), "eye", actions.showAll),
       await item(t("tray.hideAll"), "eyeOff", actions.hideAll),
@@ -80,6 +86,15 @@ export async function refreshTray(actions: TrayActions) {
           await item(t("tray.rollUpAll"), "up", actions.rollUpWindows),
           await item(t("tray.expandAll"), "down", actions.expandWindows),
           await item(t("tray.toggleOnTopAll"), "pin", actions.toggleOnTopWindows),
+          await separator(),
+          await item(t("tray.arrangeGrid"), "grid", actions.arrangeGrid),
+          // Only while there is an arrangement to undo (the snapshot is a device setting).
+          await IconMenuItem.new({
+            text: t("tray.undoGrid"),
+            icon: await menuIcon("undo"),
+            enabled: device.gridUndo !== null,
+            action: () => void actions.undoGrid(),
+          }),
         ],
       }),
       await separator(),
