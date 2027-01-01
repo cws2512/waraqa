@@ -3,6 +3,22 @@
 What changed in each version of Waraqa, newest first. Downloads are on the
 [Releases page](https://github.com/aaltatan/waraqa/releases).
 
+## Memoa 2.0.3 — unreleased
+
+### Changed
+
+- Typing `- `, `* ` or `+ ` at the start of a line no longer turns it into a bullet list: the
+  characters stay as plain text. The **Bulleted list** button in the formatting bar and
+  `Ctrl+Shift+8` still make a bullet list, and bullet lists already in notes look and work as before.
+  `1. ` (numbered list), `[] ` (checklist) and `# ` (heading) still work.
+
+### Fixed
+
+- In the formatting bar, pointing at or clicking the **alignment** button next to **Text color**
+  could pick the text color instead (Windows). The text color is now an ordinary button that opens
+  the color picker, and the picker's input takes no clicks of its own, so each button answers only
+  inside its own box.
+
 ## Memoa 2.0.2 — unreleased
 
 ### Changed

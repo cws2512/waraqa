@@ -116,7 +116,7 @@ waraqa/
 - **End-to-end encryption**: Google Drive stores only ciphertext.
 - Duplicate note, note templates, export/import (JSON full backup, Markdown/TXT per note), print.
 - Dark mode (note colors get dark variants), snap notes to screen edges and to each other.
-- Markdown-style input rules in the editor (`- `, `[] `, `# `, `**bold**`).
+- Markdown-style input rules in the editor (`[] `, `1. `, `# `, `**bold**`). Not `- ` / `* ` / `+ `: since Memoa 2.0.3 they stay plain text (bullet lists come from the toolbar button or `Ctrl+Shift+8`, `PlainDashBulletList` in `editor/extensions.ts`).
 - Later backlog: file attachments, word count. Done: images in notes (compressed on insert, stored in the body as data URLs, at most ~1.5 MB per note: `editor/image.ts`, `ImageDialog.tsx`, [ADR 0022](docs/decisions/0022-images-in-notes.md)), Android home-screen widget (a swipeable stack (StackView) of the open group's notes with a group badge and a + button: `NotesWidget.kt` + `NotesWidgetService.kt` read `notes.db` read-only; taps are `com.waraqa.app://note?id=` and `://new` deep links, `share.rs`), Android share target (text or one picture: `MainActivity.kt` turns the share into a `com.waraqa.app://share` deep link, `src-tauri/src/share.rs`, [ADR 0028](docs/decisions/0028-share-pictures.md)), app icon commands (New note, Find a note, Reminders: dynamic shortcuts set in `MainActivity.kt`, deep links `://new`, `://find`, `://reminders`).
 
 ### 4.3 Arabic / RTL rules
