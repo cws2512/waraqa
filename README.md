@@ -1,9 +1,12 @@
 <img src="apps/client/src-tauri/icons/128x128.png" alt="" width="64" align="right">
 
-# Waraqa (ورقة)
+# Memoa
 
 Sticky notes that float on your Windows desktop and sync to an Android phone through your own
-Google Drive. There's no server to run, it works offline, and it handles Arabic and English.
+Google Drive. There's no server to run, it works offline, and it handles Korean and Arabic and English.
+
+> Memoa is a fork of [Waraqa](https://github.com/aaltatan/waraqa) (MIT, © its authors). The original
+> project's MIT notice stays in [LICENSE](LICENSE).
 
 **[Download](https://github.com/aaltatan/waraqa/releases/latest)** ·
 **[Documentation](https://aaltatan.github.io/waraqa/)** ·

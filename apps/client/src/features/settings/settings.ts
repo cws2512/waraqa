@@ -73,6 +73,8 @@ export const Prefs = z.object({
   // shortcut: one synced field for the whole list, so templates added on two devices at the same
   // time keep only one device's list; give templates their own entity if that starts to matter.
   templates: z.array(Template).catch([]),
+  /** IDs of the built-in templates already offered (features/notes/seedTemplates.ts): synced, so a seed the user deleted is never added back, on any device. */
+  seededTemplates: z.array(z.string()).catch([]),
 });
 
 export type Prefs = z.infer<typeof Prefs>;

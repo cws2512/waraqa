@@ -303,24 +303,29 @@ html.note body {
   margin: 0.3em 0 0.15em;
 }
 
-/* Tables (typed as +----+----+ then Enter). currentColor keeps the lines readable on any note color. */
+/* Tables (the toolbar's Insert table button, or typed as +----+----+ then Enter). currentColor keeps
+   the lines readable on white paper and in dark mode alike. */
 .ProseMirror table {
   border-collapse: collapse;
-  margin: 0.3em 0;
+  margin: 0;
 }
 
 .ProseMirror th,
 .ProseMirror td {
-  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
   padding: 0.1em 0.4em;
   vertical-align: top;
   min-width: 2em;
   position: relative;
 }
 
-/* Column resizing: drag a column's edge. Wide tables scroll instead of spilling out of the note. */
+/* A table wider than the note scrolls sideways inside it instead of spilling out: a folded phone's
+   editor is narrow. */
 .ProseMirror .tableWrapper {
   overflow-x: auto;
+  max-width: 100%;
+  margin: 0.3em 0;
+  -webkit-overflow-scrolling: touch;
 }
 
 .ProseMirror .column-resize-handle {
@@ -339,6 +344,7 @@ html.note body {
 
 .ProseMirror th {
   font-weight: 700;
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
 .ProseMirror .selectedCell {
@@ -439,6 +445,67 @@ html.note body {
   white-space: nowrap;
   cursor: pointer;
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+
+/* A web link's "Open in browser" popup (editor/externalLink.ts): the note's webview never follows it. */
+.link-popup {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(22rem, calc(100vw - 8px));
+  padding: 0.3rem 0.5rem;
+  border-radius: 6px;
+  background: #1e1e1e;
+  color: #fff;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+
+.link-popup[hidden] {
+  display: none;
+}
+
+.link-popup-url {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.8;
+}
+
+.link-popup-open {
+  flex: none;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  background: #fff;
+  color: #111;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.link-popup-open[hidden] {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .link-popup {
+    padding: 0.5rem 0.7rem;
+    font-size: 0.9rem;
+  }
+
+  .link-popup-open {
+    padding: 0.4rem 0.8rem;
+  }
+}
+
+@media print {
+  .link-popup {
+    display: none;
+  }
 }
 
 /* A finger needs a larger target. */

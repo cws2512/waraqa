@@ -40,7 +40,7 @@ export const Backup = z.object({
 
 export type Backup = z.infer<typeof Backup>;
 
-const FILTERS = [{ name: "Waraqa backup", extensions: ["json"] }];
+const FILTERS = [{ name: "Memoa backup", extensions: ["json"] }];
 
 async function buildBackup(): Promise<Backup> {
   return {

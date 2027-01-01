@@ -1255,7 +1255,7 @@ function MobileEditor(props: { note: Note; onClose: () => void; onOpenNote: (id:
       <div className={`relative flex min-h-0 flex-1 flex-col ${menuOpen ? "hidden" : ""}`}>
         <EditorContent
           editor={editor}
-          className="min-h-0 flex-1 overflow-auto px-4 pt-3 pb-7"
+          className="min-h-0 flex-1 overflow-auto px-2 pt-3 pb-7"
           style={{
             fontFamily: `"${note.font_family}", "Segoe UI", sans-serif`,
             fontSize: note.font_size + 2,
@@ -1267,7 +1267,7 @@ function MobileEditor(props: { note: Note; onClose: () => void; onOpenNote: (id:
         {lastEdited && (
           <div
             title={t("note.lastEdited", { time: lastEdited })}
-            className="pointer-events-none absolute end-4 bottom-1.5 text-[11px] leading-none tabular-nums opacity-55 select-none"
+            className="pointer-events-none absolute end-2 bottom-1.5 text-[11px] leading-none tabular-nums opacity-55 select-none"
           >
             {lastEdited}
           </div>

@@ -23,11 +23,14 @@ export function Toolbar({
   editor,
   note,
   onPreview,
+  onLinkOpenChange,
 }: {
   editor: Editor;
   note: Note;
   /** Hovering a color swatch shows that color on the note (null: back to the note's own). */
   onPreview?: (color: string | null) => void;
+  /** The link box opened or closed, so the note window's Esc knows to close it instead of rolling up. */
+  onLinkOpenChange?: (open: boolean) => void;
 }) {
   const t = useT();
 
@@ -36,6 +39,30 @@ export function Toolbar({
   const palette = useSettings((s) => s.prefs.palette);
 
   const [linkOpen, setLinkOpen] = useState(false);
+
+  // The link box closes on Esc wherever the focus is in the note, and the note window hears that it is open.
+  useEffect(() => {
+    onLinkOpenChange?.(linkOpen);
+
+    if (!linkOpen) {
+      return;
+    }
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.isComposing) {
+        setLinkOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", onKey, true);
+
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+
+      // The bar went away with the box open (menu opened, note rolled up): the note window isn't waiting on it.
+      onLinkOpenChange?.(false);
+    };
+  }, [linkOpen, onLinkOpenChange]);
 
   const [styleOpen, setStyleOpen] = useState(false);
 
@@ -285,6 +312,9 @@ export function Toolbar({
         setLinkOpen(true);
       })}
       {button(<Icon name="image" className={iconSize} />, "image.title", false, pickImage)}
+      {button(<Icon name="grid" className={iconSize} />, "table.insert", active.table, () =>
+        chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+      )}
       {active.table &&
         button(<Icon name="sum" className={iconSize} />, "fmt.sum", false, () => insertSum(editor), "", !active.canSum)}
 

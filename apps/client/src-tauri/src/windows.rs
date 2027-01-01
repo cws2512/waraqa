@@ -286,8 +286,9 @@ fn encode(s: &str) -> String {
         .collect()
 }
 
-/// Rename (F2): a small window of its own in the middle of the screen, so a small note doesn't
-/// squeeze it. It sends the title back with a `note:rename` event (src/app/note/RenameWindow.tsx).
+/// Rename (F2, or right-click on the title bar): a small window of its own in the middle of the
+/// screen, so a small note doesn't squeeze it. It holds the title and the note's color palette, and
+/// sends both back with a `note:rename` event (src/app/note/RenameWindow.tsx).
 /// Async: on Windows, a window built in a synchronous command never loads its page.
 #[tauri::command]
 pub async fn open_rename(app: AppHandle, id: String, window_title: String) -> Result<(), String> {
@@ -301,7 +302,7 @@ pub async fn open_rename(app: AppHandle, id: String, window_title: String) -> Re
     // or ?query added here would be escaped into the file name.
     WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("index.html".into()))
     .title(window_title)
-    .inner_size(360.0, 130.0)
+    .inner_size(360.0, 320.0)
     .center()
     .resizable(false)
     .maximizable(false)

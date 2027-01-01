@@ -5,6 +5,7 @@ mod crypto;
 mod drive;
 #[cfg(desktop)]
 mod jumplist;
+mod links;
 mod migrations;
 mod reminders;
 mod share;
@@ -85,6 +86,7 @@ pub fn run() {
         .manage(share::Shared::default())
         .invoke_handler(tauri::generate_handler![
             quit,
+            links::open_external_url,
             reminders::set_reminders,
             #[cfg(desktop)]
             windows::open_note,

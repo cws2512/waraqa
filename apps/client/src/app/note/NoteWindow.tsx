@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { emit, listen } from "@tauri-apps/api/event";
-import { getCurrentWindow, LogicalSize, PhysicalSize } from "@tauri-apps/api/window";
+import { currentMonitor, getCurrentWindow, LogicalSize, PhysicalSize } from "@tauri-apps/api/window";
 import { isInTable } from "@tiptap/pm/tables";
 import { EditorContent, type JSONContent } from "@tiptap/react";
 import { readText } from "@tauri-apps/plugin-clipboard-manager";
@@ -12,6 +12,7 @@ import { fillCells } from "../../editor/tableFill";
 import { isRtlTable } from "../../editor/tableKeys";
 import { addTotalRow, insertSum, sumAbove } from "../../editor/tableSum";
 import { ignoreKey, replaceWord, wordAt, type Word } from "../../editor/spelling";
+import { findSymbolShortcut } from "../../editor/symbolShortcuts";
 import { Toolbar } from "../../editor/Toolbar";
 import { useNoteEditor } from "../../editor/useNoteEditor";
 import {
@@ -21,7 +22,7 @@ import {
   Fit,
   hideOthers,
   locateNote,
-  newNote,
+  newNoteNextTo,
   openFill,
   openNote,
   openRename,
@@ -159,7 +160,10 @@ function NoteView({ note }: { note: Note }) {
       const renamed = Renamed.safeParse(e.payload);
 
       if (renamed.success && renamed.data.id === note.id) {
-        void changeNote(note, { title: renamed.data.title });
+        void changeNote(note, {
+          title: renamed.data.title,
+          ...(renamed.data.color !== undefined ? { color: renamed.data.color } : {}),
+        });
       }
     });
 
@@ -192,6 +196,9 @@ function NoteView({ note }: { note: Note }) {
   const [focused, setFocused] = useState(document.hasFocus());
 
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // The formatting bar's link box is open (Toolbar tells this window, so Esc closes only the box).
+  const [linkInputOpen, setLinkInputOpen] = useState(false);
 
   // The find bar: null when closed; `at` changes on every Ctrl+F / Ctrl+H so the box takes focus again.
   const [find, setFind] = useState<{ replace: boolean; at: number } | null>(null);
@@ -527,6 +534,31 @@ function NoteView({ note }: { note: Note }) {
     await win.close();
   }
 
+  /** The + button: a new note whose window sits next to this one, right → below → left → above, 12 px apart. */
+  async function openBeside() {
+    const [pos, size, m, monitor, factor] = await Promise.all([
+      win.outerPosition(),
+      win.innerSize(),
+      margin(),
+      currentMonitor(),
+      win.scaleFactor(),
+    ]);
+
+    // The note itself, without the transparent shadow margin around its window.
+    const anchor = { x: pos.x + m, y: pos.y + m, width: size.width - 2 * m, height: size.height - 2 * m };
+
+    const area = monitor
+      ? {
+          x: monitor.workArea.position.x,
+          y: monitor.workArea.position.y,
+          width: monitor.workArea.size.width,
+          height: monitor.workArea.size.height,
+        }
+      : { x: 0, y: 0, width: Math.round(screen.availWidth * factor), height: Math.round(screen.availHeight * factor) };
+
+    await newNoteNextTo(anchor, area, monitor?.scaleFactor ?? factor);
+  }
+
   const exportAs = (kind: "md" | "txt") => void exportNote(note, kind).catch((e: unknown) => window.alert(String(e)));
 
   // The note's commands: in the title bar's context menu (and the menu button), and as keyboard shortcuts.
@@ -807,8 +839,59 @@ function NoteView({ note }: { note: Note }) {
 
   // Re-registered every render so the handler sees the current items; capture phase runs before the editor's keys.
   useEffect(() => {
+    /** Esc: close whatever is open first (menu, find bar, link box/popup); only in a plain, active note does it roll up. */
+    const onEscape = (e: KeyboardEvent) => {
+      // A Korean/Japanese IME is composing: Esc belongs to the IME.
+      if (e.isComposing || e.keyCode === 229) {
+        return;
+      }
+
+      // Plain Esc only: a shortcut with modifiers isn't the roll-up key.
+      if (e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) {
+        return;
+      }
+
+      // The note's own menu closes first.
+      if (menuOpen) {
+        e.preventDefault();
+
+        setMenuOpen(false);
+
+        return;
+      }
+
+      // The find bar closes and leaves Esc there; it doesn't roll the note up.
+      if (find) {
+        e.preventDefault();
+
+        setFind(null);
+
+        return;
+      }
+
+      // The formatting bar's link box and the web-link popup close themselves (Toolbar, externalLink.ts).
+      if (linkInputOpen || document.querySelector(".link-popup:not([hidden])")) {
+        return;
+      }
+
+      // A symbol shortcut mapped to Esc (Settings → Symbol shortcuts) inserts its symbol instead.
+      if (findSymbolShortcut(useSettings.getState().prefs.symbolShortcuts, "Escape")) {
+        return;
+      }
+
+      e.preventDefault();
+
+      void setRolled(!rolled.current);
+    };
+
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) {
+        return;
+      }
+
+      if (e.key === "Escape") {
+        onEscape(e);
+
         return;
       }
 
@@ -872,6 +955,22 @@ function NoteView({ note }: { note: Note }) {
 
       await (await Menu.new({ items: entries })).popup();
     })();
+  };
+
+  /** Right-click on the title bar: the rename window, with the title and the note's color palette. */
+  const openTitleMenu = (e: MouseEvent) => {
+    e.preventDefault();
+
+    // Right-click on one of the title bar's buttons still opens the whole note menu.
+    if ((e.target as HTMLElement).closest("button")) {
+      openMenu(e);
+
+      return;
+    }
+
+    void setRolled(false);
+
+    void openRename(note.id, t("note.renameColor"));
   };
 
   /** The clicked word's part of the text menu: corrections and Ignore, or Stop ignoring. Empty if it's correct. */
@@ -1018,6 +1117,7 @@ function NoteView({ note }: { note: Note }) {
             ...fillItems,
             await separator(),
             await format(t("image.menu"), undefined, "image", pickImage),
+            await format(t("table.insert"), undefined, "grid", () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()),
             ...(inTable ? [await tableMenu()] : []),
             await format(t("note.insertDate"), "Alt+Shift+D", "calendar", () => insertDateTime(editor, lang)),
             await Submenu.new({
@@ -1195,7 +1295,7 @@ function NoteView({ note }: { note: Note }) {
               void setRolled(!rolled.current);
             }
           }}
-          onContextMenu={openMenu}
+          onContextMenu={openTitleMenu}
         >
           <button
             type="button"
@@ -1213,7 +1313,7 @@ function NoteView({ note }: { note: Note }) {
             className={iconButton}
             title={t("note.newNote")}
             aria-label={t("note.newNote")}
-            onClick={() => void newNote()}
+            onClick={() => void openBeside()}
           >
             <Icon name="plus" />
           </button>
@@ -1327,7 +1427,7 @@ function NoteView({ note }: { note: Note }) {
 
             <EditorContent
               editor={editor}
-              className={`flex-1 overflow-auto px-3 py-2 print:overflow-visible ${menuOpen ? "hidden" : ""}`}
+              className={`flex-1 overflow-auto px-1.5 py-2 print:overflow-visible ${menuOpen ? "hidden" : ""}`}
               style={{
                 fontFamily: `"${note.font_family}", "Malgun Gothic", Pretendard, "Noto Sans KR", Dotum, "Segoe UI", Tahoma, sans-serif`,
                 fontSize: note.font_size,
@@ -1339,14 +1439,14 @@ function NoteView({ note }: { note: Note }) {
             {lastEdited && (
               <div
                 title={t("note.lastEdited", { time: lastEdited })}
-                className={`shrink-0 select-none px-3 pb-0.5 text-end text-[10px] leading-none tabular-nums opacity-40 print:hidden ${menuOpen ? "hidden" : ""}`}
+                className={`shrink-0 select-none px-1.5 pb-0.5 text-end text-[10px] leading-none tabular-nums opacity-40 print:hidden ${menuOpen ? "hidden" : ""}`}
               >
                 {lastEdited}
               </div>
             )}
 
             {editor && showFormatBar && !menuOpen && !locked && (
-              <Toolbar editor={editor} note={note} onPreview={setPreviewColor} />
+              <Toolbar editor={editor} note={note} onPreview={setPreviewColor} onLinkOpenChange={setLinkInputOpen} />
             )}
 
             {editor && <LinkPicker editor={editor} noteId={id} />}

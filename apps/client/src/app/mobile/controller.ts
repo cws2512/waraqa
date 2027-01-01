@@ -1,4 +1,5 @@
 import { autoBackup } from "../../features/backup/backup";
+import { seedDefaultTemplates } from "../../features/notes/seedTemplates";
 import { loadSettings } from "../../features/settings/settings";
 import { notifyRemote } from "../../features/sync/notify";
 import { startSync, syncNow, syncSoon } from "../../features/sync/sync";
@@ -11,6 +12,9 @@ export async function startMobile() {
   document.documentElement.classList.add("mobile");
 
   await loadSettings();
+
+  // The built-in Korean work templates, once (the user may edit or delete them afterwards).
+  await seedDefaultTemplates();
 
   // Typing saves often; one reschedule per burst is enough.
   const reschedule = debounce(() => void scheduleMobileReminders().catch((e: unknown) => console.error(e)), 500);

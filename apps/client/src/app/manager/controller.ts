@@ -5,6 +5,7 @@ import { z } from "zod";
 import * as desktop from "../../features/desktop/desktop";
 import { applyHotkeys } from "../../features/desktop/hotkeys";
 import { refreshTray, type TrayActions } from "../../features/desktop/tray";
+import { seedDefaultTemplates } from "../../features/notes/seedTemplates";
 import { autoBackup } from "../../features/backup/backup";
 import { openPalette, openRecentNotes } from "../../features/search/Palette";
 import { dueAt, listPending } from "../../features/reminders/reminders";
@@ -133,6 +134,9 @@ async function usingApp() {
 
 export async function startDesktop() {
   await loadSettings();
+
+  // The built-in Korean work templates, once (the user may edit or delete them afterwards).
+  await seedDefaultTemplates();
 
   applyLanguage();
 

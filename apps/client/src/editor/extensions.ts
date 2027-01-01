@@ -9,6 +9,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { common, createLowlight } from "lowlight";
 import { BlockStyleAttrs } from "./blockStyle";
 import { CopyCode } from "./copyCode";
+import { ExternalLink } from "./externalLink";
 import { FindHighlight } from "./find";
 import { GridTable } from "./gridTable";
 import { NoteImage } from "./image";
@@ -41,6 +42,8 @@ export function noteExtensions(
       codeBlock: false,
     }),
     NoteLink.configure(links),
+    // Web links open in the system browser (http/https only) instead of navigating the note's webview.
+    ExternalLink.configure(text && { text }),
     // ```js + Enter (or just ```) makes a code block; with no language the code is auto-detected.
     CodeBlockLowlight.configure({ lowlight: createLowlight(common) }),
     TaskList,

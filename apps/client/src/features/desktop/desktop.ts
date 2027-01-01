@@ -8,6 +8,7 @@ import { saveDevice, useSettings, type Template } from "../settings/settings";
 import { fromTemplate } from "../notes/templates";
 import { recordNew } from "../notes/undo";
 import { getWindow, setWindow, WindowRow } from "./noteWindows";
+import { ADJACENT_GAP, adjacent, FALLBACK_OFFSET, NEW_NOTE_SIZE, type Rect } from "./placement";
 
 /** Shows the note on this desktop (creating its window if needed) and remembers it as visible. */
 export async function openNote(id: string) {
@@ -217,6 +218,8 @@ export async function newNote(
   groupId: string | null = useSettings.getState().device.visibleGroup,
   template?: Template,
   body?: ReturnType<typeof fromText>,
+  /** Where to put its window (physical px); without it, where the OS puts a new window. */
+  placement?: Rect,
 ) {
   const { prefs } = useSettings.getState();
 
@@ -231,7 +234,53 @@ export async function newNote(
 
   recordNew(id);
 
+  if (placement) {
+    await setWindow(id, { visible: true });
+
+    // A window opened right now at a chosen spot: no saved geometry to restore.
+    await invoke("open_note", {
+      id,
+      geometry: { ...placement, always_on_top: false, rolled_up: false, minimized: false },
+      focus: true,
+    });
+
+    return;
+  }
+
   await openNote(id);
+}
+
+/**
+ * Creates a new note and opens it next to the note window at `anchor` (the + button): in the first
+ * free spot to its right, below, left, then above, 12 px away, inside the screen work area `area`.
+ * Anything else open on the desktop (`occupied`) is kept clear of. Physical px.
+ */
+export async function newNoteNextTo(anchor: Rect, area: Rect, scale: number) {
+  const rows = await select(
+    WindowRow,
+    `SELECT w.* FROM notes n JOIN note_windows w ON w.note_id = n.id
+     WHERE w.visible = 1 AND w.x IS NOT NULL AND w.y IS NOT NULL AND w.width IS NOT NULL AND w.height IS NOT NULL
+     AND n.trashed_at IS NULL AND n.archived_at IS NULL`,
+    [],
+  );
+
+  const occupied: Rect[] = rows.map((w) => ({ x: w.x ?? 0, y: w.y ?? 0, width: w.width ?? 0, height: w.height ?? 0 }));
+
+  const size = {
+    width: Math.round(NEW_NOTE_SIZE.width * scale),
+    height: Math.round(NEW_NOTE_SIZE.height * scale),
+  };
+
+  const spot = adjacent(
+    anchor,
+    size,
+    occupied,
+    area,
+    Math.round(ADJACENT_GAP * scale),
+    Math.round(FALLBACK_OFFSET * scale),
+  );
+
+  await newNote(undefined, undefined, undefined, spot);
 }
 
 /** Quick capture: a new note holding the clipboard's text. Does nothing when it holds no text. */
@@ -260,10 +309,10 @@ export async function archiveNote(id: string) {
   await invoke("close_notes", { ids: [id] });
 }
 
-/** The event a rename window sends with the new title (src/app/note/RenameWindow.tsx). */
+/** The event a rename window sends with the new title, and the color when the palette chose one. */
 export const RENAME = "note:rename";
 
-export const Renamed = z.object({ id: z.string(), title: z.string() });
+export const Renamed = z.object({ id: z.string(), title: z.string(), color: z.string().optional() });
 
 /** The event a note window gets when one of its borders is double-clicked (src-tauri/src/snap.rs). */
 export const FIT = "note:fit";
@@ -271,7 +320,7 @@ export const FIT = "note:fit";
 /** Whether to fit the width, and the height, to the text. */
 export const Fit = z.tuple([z.boolean(), z.boolean()]);
 
-/** Rename (F2) in a small window centered on the screen (windows.rs open_rename). */
+/** Rename (F2, or right-click on the title bar) in a small window centered on the screen (windows.rs open_rename). */
 export function openRename(id: string, windowTitle: string) {
   return invoke("open_rename", { id, windowTitle });
 }

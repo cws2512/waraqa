@@ -300,10 +300,10 @@ fn wait_for_redirect(listener: TcpListener) -> Result<Vec<(String, String)>, Str
 }
 
 #[cfg(desktop)]
-const DONE_PAGE: &str = "<!doctype html><meta charset=utf-8><title>Waraqa</title>\
+const DONE_PAGE: &str = "<!doctype html><meta charset=utf-8><title>Memoa</title>\
 <body style=\"font-family:'Segoe UI',Tahoma,sans-serif;text-align:center;margin-top:4em\">\
-<p>You can close this tab and go back to Waraqa.</p>\
-<p dir=rtl>يمكنك إغلاق هذه الصفحة والعودة إلى ورقة.</p></body>";
+<p>You can close this tab and go back to Memoa.</p>\
+<p dir=rtl>يمكنك إغلاق هذه الصفحة والعودة إلى Memoa.</p></body>";
 
 /// Opens the browser for sign-in and waits for it. `challenge`/`verifier` (PKCE) and `state` are made by
 /// the UI with WebCrypto. Returns the ID token, from which the UI reads the account name.
