@@ -42,6 +42,18 @@ function fakeNotes(initial: NoteFacts[]) {
         });
       }
     },
+    append: async (id, text) => {
+      const n = notes.get(id);
+
+      // A body Memoa can't add to safely (appendText gives null): nothing changes.
+      if (!n || n.title === "odd body") {
+        return false;
+      }
+
+      notes.set(id, { ...n, content_text: `${n.content_text}\n${text}`, updated_at: ++clock });
+
+      return true;
+    },
     trash: async (id) => {
       const n = notes.get(id);
 
@@ -113,6 +125,41 @@ describe("answering the AI interface's requests", () => {
 
     // Now in the trash: invisible to the assistant.
     expect(await handleAiRequest({ op: "get", id: "a" }, on, ops)).toEqual({ ok: false, error: "not_found" });
+  });
+
+  it("adds text below the body with append, with the same version check", async () => {
+    const { ops } = fakeNotes([base("a")]);
+
+    expect(await handleAiRequest({ op: "append", id: "a", baseUpdatedAt: 100, text: "more" }, on, ops)).toMatchObject({
+      ok: true,
+      note: { text: "text a\nmore" },
+    });
+
+    expect(await handleAiRequest({ op: "append", id: "a", baseUpdatedAt: 100, text: "x" }, on, ops)).toEqual({
+      ok: false,
+      error: "conflict",
+    });
+  });
+
+  it("refuses an append that is empty, to a locked note, or to a body it can't add to", async () => {
+    const { notes, ops } = fakeNotes([base("a"), base("shut", { locked: 1 }), base("odd", { title: "odd body" })]);
+
+    expect(await handleAiRequest({ op: "append", id: "a", baseUpdatedAt: 100, text: "  " }, on, ops)).toEqual({
+      ok: false,
+      error: "empty",
+    });
+
+    expect(await handleAiRequest({ op: "append", id: "shut", baseUpdatedAt: 100, text: "x" }, on, ops)).toEqual({
+      ok: false,
+      error: "locked",
+    });
+
+    expect(await handleAiRequest({ op: "append", id: "odd", baseUpdatedAt: 100, text: "x" }, on, ops)).toEqual({
+      ok: false,
+      error: "unsupported",
+    });
+
+    expect(notes.get("odd")?.content_text).toBe("text odd");
   });
 
   it("keeps notes on this device only and locked notes out of reach", async () => {

@@ -73,6 +73,13 @@ export const AiRequest = z.discriminatedUnion("op", [
     color: Color.optional(),
   }),
   z.strictObject({ op: z.literal("trash"), id: Id, baseUpdatedAt: z.number().int() }),
+  /** Memoa 2.1: adds text below the note's body, keeping its formatting and pictures. */
+  z.strictObject({
+    op: z.literal("append"),
+    id: Id,
+    baseUpdatedAt: z.number().int(),
+    text: z.string().max(MAX_TEXT),
+  }),
 ]);
 
 export type AiRequest = z.infer<typeof AiRequest>;
@@ -101,7 +108,8 @@ export type NoteFacts = {
   updated_at: number;
 };
 
-export type AiError = "disabled" | "invalid" | "not_found" | "locked" | "conflict" | "empty";
+/** `unsupported`: an `append` to a body Memoa can't add to safely (nothing is changed then). */
+export type AiError = "disabled" | "invalid" | "not_found" | "locked" | "conflict" | "empty" | "unsupported";
 
 /** The endpoint's one route (src-tauri/src/ai.rs PATH): `POST` a JSON `AiRequest` there. */
 export const AI_PATH = "/v1/request";
@@ -118,6 +126,7 @@ export const AI_STATUS: Record<AiError, number> = {
   locked: 423,
   conflict: 409,
   empty: 422,
+  unsupported: 422,
 };
 
 /** What the app did, in the answer's terms. */
@@ -143,7 +152,8 @@ export type AiAction =
   | { kind: "read"; notes: AiNote[] }
   | { kind: "create"; title: string; text: string; color?: string; groupId: string | null }
   | { kind: "update"; id: string; title?: string; text?: string; color?: string }
-  | { kind: "trash"; id: string };
+  | { kind: "trash"; id: string }
+  | { kind: "append"; id: string; text: string };
 
 export type AiPlan = { ok: true; action: AiAction } | { ok: false; error: AiError };
 
@@ -269,6 +279,28 @@ export function planRequest(raw: unknown, notes: NoteFacts[], settings: AiInterf
 
       // Never a permanent delete: the note goes to the trash, where the user can restore it.
       return { ok: true, action: { kind: "trash", id: note.id } };
+    }
+
+    case "append": {
+      const note = find(req.id);
+
+      if (!note) {
+        return { ok: false, error: "not_found" };
+      }
+
+      if (note.locked === 1) {
+        return { ok: false, error: "locked" };
+      }
+
+      if (note.updated_at !== req.baseUpdatedAt) {
+        return { ok: false, error: "conflict" };
+      }
+
+      if (!req.text.trim()) {
+        return { ok: false, error: "empty" };
+      }
+
+      return { ok: true, action: { kind: "append", id: note.id, text: req.text } };
     }
   }
 }

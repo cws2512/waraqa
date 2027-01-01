@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MIRROR_FOLDER } from "./mirror";
+import { MIRROR_FOLDER, REQUEST_SHEET, REQUEST_SHEET_CSV, SHEET_TYPE } from "./mirror";
 
 const API = "https://www.googleapis.com/drive/v3/files";
 
@@ -19,7 +19,13 @@ export class NeedsConsent extends Error {
 }
 
 /** Where the mirror's files are in Drive (ids; all made by this app). */
-export type MirrorIds = { folderId: string | null; notesId: string | null; readmeId: string | null };
+export type MirrorIds = {
+  folderId: string | null;
+  notesId: string | null;
+  readmeId: string | null;
+  /** The request sheet (Memoa_AI_Requests), a Google Sheet made by this app in the folder. */
+  requestsId: string | null;
+};
 
 type Options = { fetch: typeof globalThis.fetch; token: (force: boolean) => Promise<string> };
 
@@ -141,18 +147,83 @@ export function mirrorDrive({ fetch, token }: Options) {
     return Created.parse(await res.json()).id;
   }
 
+  /**
+   * The request sheet's id: the known one while it is still there, else the oldest one this app made in
+   * the folder, else a new one. Never rewrites an existing sheet: assistants' rows stay as they are.
+   * Made by uploading the header row as CSV, which Drive turns into a Google Sheet (Drive API only, so
+   * no Sheets API and no new scope for this step).
+   */
+  async function sheet(folderId: string, known: string | null): Promise<string> {
+    if (known) {
+      const res = await call(`${API}/${encodeURIComponent(known)}?fields=id,trashed,mimeType`, {}, [404]);
+
+      if (res.ok) {
+        const f = z
+          .object({ trashed: z.boolean().optional(), mimeType: z.string().optional() })
+          .parse(await res.json());
+
+        if (!f.trashed && f.mimeType === SHEET_TYPE) {
+          return known;
+        }
+      }
+    }
+
+    const params = new URLSearchParams({
+      q: `name = ${quote(REQUEST_SHEET)} and mimeType = ${quote(SHEET_TYPE)} and ${quote(folderId)} in parents and trashed = false`,
+      spaces: "drive",
+      fields: "files(id,name)",
+      orderBy: "createdTime",
+    });
+
+    const found = Found.parse(await (await call(`${API}?${params}`)).json()).files[0];
+
+    if (found) {
+      return found.id;
+    }
+
+    const boundary = "memoa-mirror";
+
+    const multipart = [
+      `--${boundary}`,
+      "Content-Type: application/json; charset=UTF-8",
+      "",
+      JSON.stringify({ name: REQUEST_SHEET, parents: [folderId], mimeType: SHEET_TYPE }),
+      `--${boundary}`,
+      "Content-Type: text/csv; charset=UTF-8",
+      "",
+      REQUEST_SHEET_CSV,
+      `--${boundary}--`,
+    ].join("\r\n");
+
+    const res = await call(`${UPLOAD}?uploadType=multipart&fields=id`, {
+      method: "POST",
+      headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
+      body: multipart,
+    });
+
+    return Created.parse(await res.json()).id;
+  }
+
   return {
-    /** Uploads the README and notes.json; returns where they are now. */
-    async upload(ids: MirrorIds, notesJson: string, readme: string): Promise<MirrorIds> {
+    /** Uploads the README and notes.json, and makes the request sheet if there is none; returns where they are now. */
+    async upload(ids: MirrorIds, notesJson: string, readme: (sheetId: string) => string): Promise<MirrorIds> {
       const folderId = await folder(ids.folderId);
 
       const same = folderId === ids.folderId;
 
-      const readmeId = await write(folderId, "README.txt", "text/plain", readme, same ? ids.readmeId : null);
+      const requestsId = await sheet(folderId, same ? ids.requestsId : null);
+
+      const readmeId = await write(
+        folderId,
+        "README.txt",
+        "text/plain",
+        readme(requestsId),
+        same ? ids.readmeId : null,
+      );
 
       const notesId = await write(folderId, "notes.json", "application/json", notesJson, same ? ids.notesId : null);
 
-      return { folderId, notesId, readmeId };
+      return { folderId, notesId, readmeId, requestsId };
     },
 
     /** Moves the folder to Drive's trash (the user can still restore it there for 30 days). */

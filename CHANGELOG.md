@@ -4,7 +4,31 @@ What changed in each version, newest first: Memoa (this fork, downloads on its
 [Releases page](https://github.com/cws2512/waraqa/releases)) on top, the original Waraqa's versions
 below ([their releases](https://github.com/aaltatan/waraqa/releases)).
 
-## Memoa 2.0.4 — unreleased
+## Memoa 2.1.0 — unreleased
+
+**Turn on the Google Sheets API once** in Memoa's Google Cloud project (console → APIs & Services →
+Library → Google Sheets API → Enable) for the new request sheet. No new sign-in permission: it uses
+the same `drive.file` access as the mirror folder.
+
+### Added
+
+- **AI edit request sheet** (Settings → Google Drive sync, under the mirror): assistants such as
+  Pickle can now ask Memoa to *change* notes, not only read them. The mirror makes a Google Sheet,
+  `Memoa_AI_Bridge/Memoa_AI_Requests`, with a `requests` tab (one row per request, columns
+  `request_id` … `processed_by`) and a `guide` tab; `README.txt` names it and gives its id. About
+  once a minute the device set to act on it (Windows on, Android off by default) checks each new
+  row with the same rules as the AI assistant on this PC, applies it with the usual note functions
+  (saved, synced, kept in the note's history) and writes the outcome in columns K–N only. Operations:
+  `create`, `update`, `append` (adds text below the body and keeps its formatting and pictures) and
+  `trash` (the trash only, never a permanent delete). Locked notes are read-only, notes in the trash
+  or kept on one device are invisible, an edit based on an old version is refused as `conflict`,
+  reused request ids, unknown assistants and malformed rows are refused, text is capped at 40 000
+  characters, and there are limits per read and per day (trash: 3 a read, 10 a day). A header row
+  that changed stops everything until it's put back. With encrypted sync it waits for the mirror's
+  plain-text go-ahead. ([docs/ai-request-sheet.md](docs/ai-request-sheet.md))
+- The AI assistant on this PC (127.0.0.1) also takes `append`.
+
+## Memoa 2.0.4
 
 **Sign in to Google again once** (Settings → Google Drive sync → the mirror's **Sign in again to
 allow**) if you want the new AI mirror folder: Memoa now also asks for access to the files it makes

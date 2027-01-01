@@ -8,7 +8,7 @@ import { saveDevice, useSettings } from "../settings/settings";
 import { accessToken, isSignedIn } from "../sync/account";
 import { driveFetch } from "../sync/driveFetch";
 import { useSyncStatus } from "../sync/sync";
-import { MIRROR_README_TEXT, mirrorFile, mirrorGate, mirrorKey } from "./mirror";
+import { mirrorFile, mirrorGate, mirrorKey, mirrorReadme } from "./mirror";
 import { mirrorDrive, NeedsConsent } from "./mirrorDrive";
 
 /** When the AI mirror (mirror.ts) uploads: after changes settle, at most once a minute. */
@@ -123,7 +123,7 @@ async function runMirror(): Promise<void> {
       return;
     }
 
-    const ids = await drive.upload(device.aiMirrorIds, JSON.stringify(file, null, 2), MIRROR_README_TEXT);
+    const ids = await drive.upload(device.aiMirrorIds, JSON.stringify(file, null, 2), mirrorReadme);
 
     lastKey = key;
 
@@ -159,7 +159,7 @@ export async function trashMirrorFolder() {
 
   lastKey = null;
 
-  await saveDevice({ aiMirrorIds: { folderId: null, notesId: null, readmeId: null } });
+  await saveDevice({ aiMirrorIds: { folderId: null, notesId: null, readmeId: null, requestsId: null } });
 }
 
 /** After the user allowed the Drive folder (signed in again), or chose to go on despite encryption. */

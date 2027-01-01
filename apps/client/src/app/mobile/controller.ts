@@ -4,6 +4,7 @@ import { loadSettings } from "../../features/settings/settings";
 import { notifyRemote } from "../../features/sync/notify";
 import { listen } from "@tauri-apps/api/event";
 import { startMirror } from "../../features/ai/mirrorRun";
+import { startRequestSheet } from "../../features/ai/requestSheetRun";
 import { noteHidden, resumeSync, startSync, syncNow, syncSoon } from "../../features/sync/sync";
 import { debounce } from "../../lib/debounce";
 import { onChange } from "../../lib/events";
@@ -84,6 +85,9 @@ export async function startMobile() {
 
   // The Drive mirror folder for outside AIs (Settings → Google Drive sync), beside sync.
   await startMirror();
+
+  // Android leaves the AI request sheet to the PC unless ticked here.
+  startRequestSheet(false);
 
   void autoBackup();
 }

@@ -140,3 +140,16 @@ folder to Drive's trash. The setting is the same on all your devices.
   uploads nothing until you choose **Mirror in plain text anyway**.
 - It updates a little after changes, at most once a minute.
 
+### Let an AI change notes: the request sheet (Memoa 2.1)
+
+The mirror folder also holds a Google Sheet, `Memoa_AI_Requests`. An assistant such as Pickle adds
+one row per change it wants (add a note, change one, add text below one, or move one to the trash);
+about a minute later Memoa applies it like your own edit and writes the outcome in the row.
+
+- **Settings → Google Drive sync → AI edit request sheet** says whether *this* device applies the
+  rows: on for Windows, off for Android, so each request is applied once. Keep it on one device.
+- Locked notes stay read-only, "delete" only moves a note to the trash, and an edit based on an old
+  version of a note is refused. Every change is in the note's history, like your own edits.
+- Once, in Memoa's Google Cloud project: **APIs & Services → Library → Google Sheets API → Enable**.
+- Don't change the sheet's first row: if it changes, Memoa stops applying requests until it's back.
+

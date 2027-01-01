@@ -113,3 +113,26 @@ it("keeps the AI interface on 127.0.0.1 off until it's turned on (Memoa 2.0.4)",
 
   expect(DeviceSettings.parse({ aiInterface: "on" }).aiInterface.enabled).toBe(false);
 });
+
+it("keeps the mirror's Drive ids saved by 2.0.4 and adds the request sheet's as null (Memoa 2.1)", () => {
+  const old = { folderId: "f", notesId: "n", readmeId: "r" };
+
+  expect(DeviceSettings.parse({ aiMirrorIds: old }).aiMirrorIds).toEqual({ ...old, requestsId: null });
+
+  expect(DeviceSettings.parse({}).aiMirrorIds.requestsId).toBeNull();
+});
+
+it("leaves the request sheet to the platform's default until it's ticked, with an empty ledger (Memoa 2.1)", () => {
+  expect(DeviceSettings.parse({}).aiRequests).toBeNull();
+
+  expect(DeviceSettings.parse({ aiRequests: false }).aiRequests).toBe(false);
+
+  expect(DeviceSettings.parse({ aiRequests: "yes" }).aiRequests).toBeNull();
+
+  expect(DeviceSettings.parse({ aiRequestsLedger: "x" }).aiRequestsLedger).toEqual({
+    done: [],
+    day: "",
+    total: 0,
+    trash: 0,
+  });
+});

@@ -8,6 +8,8 @@ export type NoteOps = {
   create: (note: { title: string; text: string; color?: string; groupId: string | null }) => Promise<string>;
   /** Changes title, text or color (only those given). */
   update: (id: string, patch: { title?: string; text?: string; color?: string }) => Promise<void>;
+  /** Adds text below the body, keeping its formatting; false when the body can't be added to safely. */
+  append: (id: string, text: string) => Promise<boolean>;
   /** Moves the note to the trash (never a permanent delete). */
   trash: (id: string) => Promise<void>;
   /** Group ids that exist, so a request can't file a note under a made-up group. */
@@ -57,5 +59,12 @@ export async function handleAiRequest(raw: unknown, settings: AiInterfaceSetting
       await ops.trash(action.id);
 
       return { ok: true };
+
+    case "append":
+      if (!(await ops.append(action.id, action.text))) {
+        return { ok: false, error: "unsupported" };
+      }
+
+      return after(action.id);
   }
 }

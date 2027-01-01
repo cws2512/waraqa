@@ -108,10 +108,14 @@ pub struct Reply {
     body: String,
 }
 
-/// Only Google's API: the requests carry the user's access token.
+/// The only hosts a request may go to: Google's Drive API, and (Memoa 2.1, the AI request sheet) its
+/// Sheets API. The requests carry the user's access token, so never anything else.
+const HOSTS: [&str; 2] = ["www.googleapis.com", "sheets.googleapis.com"];
+
+/// Only Google's APIs: the requests carry the user's access token.
 fn allowed(url: &Url) -> bool {
     url.scheme() == "https"
-        && url.host_str() == Some("www.googleapis.com")
+        && url.host_str().is_some_and(|h| HOSTS.contains(&h))
         && url.port().is_none()
         && url.username().is_empty()
         && url.password().is_none()
@@ -332,8 +336,17 @@ mod tests {
 
         assert!(ok("https://www.googleapis.com/drive/v3/files"));
 
+        assert!(ok("https://sheets.googleapis.com/v4/spreadsheets/abc/values/requests!A1:N"));
+
         for url in [
             "http://www.googleapis.com/",
+            "http://sheets.googleapis.com/",
+            "https://sheets.googleapis.com.evil.com/",
+            "https://user@sheets.googleapis.com/",
+            "https://sheets.googleapis.com:8443/",
+            "https://docs.google.com/spreadsheets/d/abc",
+            "https://googleapis.com/",
+            "https://evil.sheets.googleapis.com/",
             "https://www.googleapis.com.evil.com/",
             "https://user@www.googleapis.com/",
             "https://www.googleapis.com:8443/",
