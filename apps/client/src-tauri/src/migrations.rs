@@ -241,5 +241,16 @@ pub fn all() -> Vec<Migration> {
             ALTER TABLE notes ADD COLUMN fill_in INTEGER NOT NULL DEFAULT 0;
         ",
         kind: MigrationKind::Up,
+    },
+    Migration {
+        version: 13,
+        description: "folders inside folders",
+        sql: "
+            -- Synced (optional parentId, left out while NULL): the folder this group sits in; NULL at
+            -- the top level. No foreign key: a child can sync before its parent, and a missing parent
+            -- just shows the folder at the top level (src/features/groups/tree.ts).
+            ALTER TABLE groups ADD COLUMN parent_id TEXT;
+        ",
+        kind: MigrationKind::Up,
     }]
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
 import { archiveNote, closeNotes, openNote, showGroup, trashNote, newNote } from "../../features/desktop/desktop";
-import { createGroup, deleteGroup, renameGroup, type Group } from "../../features/groups/groups";
+import { createGroup, deleteGroup, moveGroup, renameGroup, type Group } from "../../features/groups/groups";
+import { canMove, flattenTree } from "../../features/groups/tree";
 import { colorHex, paperStyle, readableTextColor } from "../../features/notes/colors";
 import { emptyTrash, previewLines, type Note } from "../../features/notes/notes";
 import { TaskBadge } from "../../features/notes/TaskBadge";
@@ -15,7 +16,7 @@ import { FilterBar } from "../../features/search/FilterBar";
 import { openPalette, Palette } from "../../features/search/Palette";
 import { useNoteList } from "../../features/search/useNoteList";
 import { SettingsView } from "../../features/settings/SettingsView";
-import { useSettings, useT } from "../../features/settings/settings";
+import { saveDevice, useSettings, useT } from "../../features/settings/settings";
 import { SyncStatusLine } from "../../features/sync/SyncSection";
 import { TagChips } from "../../features/tags/TagEditor";
 import type { Tag } from "../../features/tags/tags";
@@ -69,7 +70,20 @@ export default function Manager() {
 
   const palette = useSettings((s) => s.prefs.palette);
 
-  const [newGroupName, setNewGroupName] = useState<string | null>(null);
+  // A new folder being named: at the top level (parent null) or inside `parent`.
+  const [newGroup, setNewGroup] = useState<{ parent: string | null; name: string } | null>(null);
+
+  // The folder whose "Move to" picker is open in the sidebar.
+  const [moving, setMoving] = useState<string | null>(null);
+
+  const collapsedGroups = useSettings((s) => s.device.collapsedGroups);
+
+  const toggleCollapsed = (id: string) =>
+    void saveDevice({
+      collapsedGroups: collapsedGroups.includes(id)
+        ? collapsedGroups.filter((g) => g !== id)
+        : [...collapsedGroups, id],
+    });
 
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
 
@@ -77,11 +91,28 @@ export default function Manager() {
 
   const confirm = useConfirm();
 
-  const newGroupItem: MenuItem = { label: t("manager.newGroup"), icon: "plus", onSelect: () => setNewGroupName("") };
+  const newGroupItem: MenuItem = {
+    label: t("manager.newGroup"),
+    icon: "plus",
+    onSelect: () => setNewGroup({ parent: null, name: "" }),
+  };
 
   const groupMenu = (g: Group): MenuItem[] => [
     newGroupItem,
+    {
+      label: t("manager.newSubgroup"),
+      icon: "folder",
+      onSelect: () => {
+        // Open the folder, so its new subfolder shows right under it.
+        if (collapsedGroups.includes(g.id)) {
+          toggleCollapsed(g.id);
+        }
+
+        setNewGroup({ parent: g.id, name: "" });
+      },
+    },
     { label: t("manager.rename"), icon: "edit", onSelect: () => setRenaming({ id: g.id, name: g.name }) },
+    { label: t("manager.moveGroup"), icon: "layers", onSelect: () => setMoving(g.id) },
     {
       label: t("manager.deleteGroup"),
       icon: "trash",
@@ -182,6 +213,34 @@ export default function Manager() {
 
   const dropRing = (groupId: string | null) => (dropTarget === (groupId ?? "") ? "ring-2 ring-accent" : "");
 
+  /** The name box for a new folder, `depth` levels in. */
+  const newGroupForm = (depth: number) =>
+    newGroup && (
+      <form
+        style={{ paddingInlineStart: `${depth * 0.9}rem` }}
+        onSubmit={(e) => {
+          e.preventDefault();
+
+          if (newGroup.name.trim()) {
+            void createGroup(newGroup.name.trim(), newGroup.parent).then((id) => setView({ kind: "notes", group: id }));
+          }
+
+          setNewGroup(null);
+        }}
+      >
+        <input
+          autoFocus
+          dir="auto"
+          value={newGroup.name}
+          placeholder={newGroup.parent === null ? t("manager.groupName") : t("manager.subgroupName")}
+          onChange={(e) => setNewGroup({ ...newGroup, name: e.target.value })}
+          onBlur={() => setNewGroup(null)}
+          onKeyDown={(e) => e.key === "Escape" && setNewGroup(null)}
+          className="w-full rounded border border-gray-300 bg-white px-2 py-1"
+        />
+      </form>
+    );
+
   // Like Simple Sticky Notes: picking a group also puts that group on the desktop.
   // All notes only filters the list; the tray's Show group ▸ All notes widens the desktop.
   const pickGroup = (group: string) => {
@@ -233,86 +292,118 @@ export default function Manager() {
             className="rounded p-1 text-gray-500 hover:bg-gray-200 hover:text-gray-900"
             title={t("manager.newGroup")}
             aria-label={t("manager.newGroup")}
-            onClick={() => setNewGroupName("")}
+            onClick={() => setNewGroup({ parent: null, name: "" })}
           >
             <Icon name="plus" />
           </button>
         </div>
 
-        {groups.map((g) =>
-          renaming?.id === g.id ? (
-            <form
-              key={g.id}
-              onSubmit={(e) => {
-                e.preventDefault();
+        {flattenTree(groups, new Set(collapsedGroups)).map(({ group: g, depth, hasChildren, collapsed }) => {
+          // Each level of the tree sits one step further in (logical padding, so it mirrors in Arabic).
+          const indent = { paddingInlineStart: `${depth * 0.9}rem` };
 
-                if (renaming.name.trim()) {
-                  void renameGroup(g.id, renaming.name.trim());
-                }
+          const row =
+            renaming?.id === g.id ? (
+              <form
+                style={indent}
+                onSubmit={(e) => {
+                  e.preventDefault();
 
-                setRenaming(null);
-              }}
-            >
-              <input
+                  if (renaming.name.trim()) {
+                    void renameGroup(g.id, renaming.name.trim());
+                  }
+
+                  setRenaming(null);
+                }}
+              >
+                <input
+                  autoFocus
+                  dir="auto"
+                  value={renaming.name}
+                  onChange={(e) => setRenaming({ id: g.id, name: e.target.value })}
+                  onBlur={() => setRenaming(null)}
+                  onKeyDown={(e) => e.key === "Escape" && setRenaming(null)}
+                  className="w-full rounded border border-gray-300 bg-white px-2 py-1"
+                />
+              </form>
+            ) : moving === g.id ? (
+              <select
                 autoFocus
-                dir="auto"
-                value={renaming.name}
-                onChange={(e) => setRenaming({ id: g.id, name: e.target.value })}
-                onBlur={() => setRenaming(null)}
-                onKeyDown={(e) => e.key === "Escape" && setRenaming(null)}
+                aria-label={t("manager.moveGroup")}
+                value={g.parent_id ?? ""}
+                onChange={(e) => {
+                  void moveGroup(g.id, e.target.value || null);
+
+                  setMoving(null);
+                }}
+                onBlur={() => setMoving(null)}
+                onKeyDown={(e) => e.key === "Escape" && setMoving(null)}
                 className="w-full rounded border border-gray-300 bg-white px-2 py-1"
-              />
-            </form>
-          ) : (
-            <button
-              key={g.id}
-              type="button"
-              className={`${navItem(isNotes(g.id))} ${dropRing(g.id)}`}
-              onClick={() => pickGroup(g.id)}
-              onContextMenu={(e) => menu.open(e, groupMenu(g))}
-              {...dropInto(g.id)}
-            >
-              <span style={{ color: colorHex(g.color, dark, palette) }}>
-                <Icon name="folder" />
-              </span>
+              >
+                <option value="">{t("manager.moveToTop")}</option>
 
-              <span className="flex-1 truncate">{g.name}</span>
+                {/* Only folders it may go into: never itself or one of its own subfolders. */}
+                {flattenTree(groups)
+                  .filter((r) => canMove(groups, g.id, r.group.id))
+                  .map((r) => (
+                    <option key={r.group.id} value={r.group.id}>
+                      {`${"\u00a0\u00a0".repeat(r.depth)}${r.group.name}`}
+                    </option>
+                  ))}
+              </select>
+            ) : (
+              <div className="flex items-center" style={indent}>
+                {hasChildren ? (
+                  <button
+                    type="button"
+                    title={collapsed ? t("manager.expandGroup") : t("manager.collapseGroup")}
+                    aria-label={collapsed ? t("manager.expandGroup") : t("manager.collapseGroup")}
+                    aria-expanded={!collapsed}
+                    className="flex size-5 shrink-0 items-center justify-center rounded text-gray-500 hover:bg-gray-200"
+                    onClick={() => toggleCollapsed(g.id)}
+                  >
+                    <Icon name={collapsed ? "chevron" : "down"} className="size-3" />
+                  </button>
+                ) : (
+                  <span className="size-5 shrink-0" />
+                )}
 
-              {visibleGroup === g.id && (
-                <span title={t("manager.shownOnDesktop")} aria-label={t("manager.shownOnDesktop")}>
-                  <Icon name="eye" />
-                </span>
-              )}
+                <button
+                  type="button"
+                  className={`${navItem(isNotes(g.id))} ${dropRing(g.id)} min-w-0`}
+                  onClick={() => pickGroup(g.id)}
+                  onContextMenu={(e) => menu.open(e, groupMenu(g))}
+                  {...dropInto(g.id)}
+                >
+                  <span style={{ color: colorHex(g.color, dark, palette) }}>
+                    <Icon name="folder" />
+                  </span>
 
-              <span className="text-gray-500">{active.filter((n) => n.group_id === g.id).length}</span>
-            </button>
-          ),
-        )}
+                  <span className="flex-1 truncate">{g.name}</span>
 
-        {newGroupName !== null && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
+                  {visibleGroup === g.id && (
+                    <span title={t("manager.shownOnDesktop")} aria-label={t("manager.shownOnDesktop")}>
+                      <Icon name="eye" />
+                    </span>
+                  )}
 
-              if (newGroupName.trim()) {
-                void createGroup(newGroupName.trim()).then((id) => setView({ kind: "notes", group: id }));
-              }
+                  <span className="text-gray-500">{active.filter((n) => n.group_id === g.id).length}</span>
+                </button>
+              </div>
+            );
 
-              setNewGroupName(null);
-            }}
-          >
-            <input
-              autoFocus
-              dir="auto"
-              value={newGroupName}
-              placeholder={t("manager.groupName")}
-              onChange={(e) => setNewGroupName(e.target.value)}
-              onBlur={() => setNewGroupName(null)}
-              onKeyDown={(e) => e.key === "Escape" && setNewGroupName(null)}
-              className="w-full rounded border border-gray-300 bg-white px-2 py-1"
-            />
-          </form>
-        )}
+          return (
+            <div key={g.id}>
+              {row}
+
+              {newGroup?.parent === g.id && newGroupForm(depth + 1)}
+            </div>
+          );
+        })}
+
+        {newGroup !== null &&
+          (newGroup.parent === null || !groups.some((g) => g.id === newGroup.parent)) &&
+          newGroupForm(0)}
 
         <div className="mt-auto space-y-0.5 pt-4">
           <button

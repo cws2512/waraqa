@@ -236,6 +236,8 @@ export const DeviceSettings = z.object({
   notifyAsked: z.boolean().catch(false),
   /** Words the spell check skips, in lower case (right-click a word → Ignore). */
   ignoredWords: z.array(z.string()).catch([]),
+  /** Folders shown collapsed in the Notes Manager and the Android drawer (group ids; this device only). */
+  collapsedGroups: z.array(z.string()).catch([]),
 });
 
 export const FORMAT_BAR = DeviceSettings.shape.formatBar.unwrap().options;

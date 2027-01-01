@@ -40,13 +40,20 @@ Every feature on one page, in short. For step-by-step help with pictures, start 
   screen edge or lines up beside, above or below another note once it comes within a few pixels
   (keep dragging to pull it free). Resizing works the same way: the edge you drag snaps to the
   screen edge or lines up with another note's edge. **Double-click** the title bar to roll it up to
-  just the title, and again to unroll.
-- **Note commands:** right-click the title bar (or click **☰**). The menu is in groups, and the
+  just the title, and again to unroll. A note rolled up at the screen's right edge moves left as it
+  unrolls, so none of it ends up off the screen, and goes back to the right edge when you roll it up
+  again (unless you moved it in between). This works on every monitor and at any display scaling.
+- **Title and color:** right-click the title bar. A small box opens under it with the title to edit
+  (**Enter** saves, **Esc** or a click elsewhere cancels; typing Korean or Japanese works, since
+  Enter and Esc wait for the input method) and the note's colors: click a color to use it at once
+  (the current one has a tick). The text color and **More options…** (the whole note menu) are there
+  too. The formatting bar no longer has a color button on Windows.
+- **Note commands:** click **☰** (or **More options…** in the title box). The menu is in groups, and the
   rarer commands sit in submenus: **Checklist ▸**, **Window ▸** and **Export ▸**. They use
   `Alt` so they don't clash with Windows' `Ctrl` shortcuts, and each shortcut works while the note
   is focused, submenu or not:
   - **Find** `Ctrl+F`, **Replace** `Ctrl+H`, **Insert date and time** `Alt+Shift+D`
-  - **Rename** `F2`, **Group, tags, reminder…** `Alt+O` (also opacity and version history),
+  - **Rename** `F2` (opens the title box), **Group, tags, reminder…** `Alt+O` (also opacity and version history),
     **Pin** `Alt+Shift+P`, **Lock** `Alt+L`, **Has placeholders**, **Fill in and copy…** `Alt+C` (in
     notes marked that way), **Checklist ▸** (**Checklist ⇄ text** `Alt+Shift+L`, **Uncheck all**, **Checked to bottom**)
   - **Color ▸**, **Font ▸**, **Size ▸**, **Paper ▸**: the note's look (the current one is ticked)

@@ -83,6 +83,8 @@ const PAYLOADS = {
     name: z.string(),
     color: z.string(),
     sortOrder: z.number(),
+    // The folder it sits in (Memoa 2.0). Left out at the top level (see store.ts), and by older app versions.
+    parentId: z.string().optional(),
     createdAt: z.number(),
     updatedAt: z.number(),
     clocks: Clocks,

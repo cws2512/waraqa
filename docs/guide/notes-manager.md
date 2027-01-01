@@ -47,7 +47,13 @@ first.
 Groups are like folders for notes, for example *Home* and *Work*.
 
 - **Make a group:** click **+** next to **Groups** in the sidebar.
-- **Rename or delete** a group: right-click it.
+- **Groups inside groups:** right-click a group → **New subgroup**. Subgroups show under their group,
+  a step further in; click the arrow beside a group to fold its subgroups away or show them again
+  (remembered on each device). Right-click → **Move to…** puts a group inside another one or back at
+  the top level; a group can't go inside itself or its own subgroups. Android shows the same tree
+  in its side menu.
+- **Rename or delete** a group: right-click it. Deleting a group moves its subgroups up one level,
+  and its notes to **No group**; no note is deleted.
 - **Move a note** to a group: drag its card onto the group (or onto **No group**), or pick the
   group in the note's options (`Alt+O`).
 

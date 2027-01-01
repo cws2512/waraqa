@@ -10,6 +10,7 @@ import { Toolbar } from "../../editor/Toolbar";
 import { useImageFile } from "../../editor/image";
 import { useNoteEditor } from "../../editor/useNoteEditor";
 import { createGroup, type Group } from "../../features/groups/groups";
+import { flattenTree } from "../../features/groups/tree";
 import { colorHex, darken, paperStyle, readableTextColor } from "../../features/notes/colors";
 import {
   createNote,
@@ -769,6 +770,15 @@ function Drawer(props: {
 
   const [newGroup, setNewGroup] = useState<string | null>(null);
 
+  const collapsedGroups = useSettings((s) => s.device.collapsedGroups);
+
+  const toggleCollapsed = (id: string) =>
+    void saveDevice({
+      collapsedGroups: collapsedGroups.includes(id)
+        ? collapsedGroups.filter((g) => g !== id)
+        : [...collapsedGroups, id],
+    });
+
   const { screen } = props;
 
   const item = (selected: boolean) =>
@@ -807,23 +817,39 @@ function Drawer(props: {
 
         <h2 className="mt-4 mb-1 px-3 text-xs font-semibold text-gray-500">{t("manager.groups")}</h2>
 
-        {props.groups.map((g) => (
-          <button
-            key={g.id}
-            type="button"
-            className={item(isGroup(g.id))}
-            onClick={() => props.onPick({ kind: "notes", group: g.id })}
-          >
-            <span style={{ color: colorHex(g.color, dark, palette) }}>
-              <Icon name="folder" className="size-4" />
-            </span>
+        {/* Groups inside groups (Memoa 2.0), like the Notes Manager; the arrow folds a group's subgroups away. */}
+        {flattenTree(props.groups, new Set(collapsedGroups)).map(({ group: g, depth, hasChildren, collapsed }) => (
+          <div key={g.id} className="flex items-center" style={{ paddingInlineStart: `${depth * 1.1}rem` }}>
+            {hasChildren ? (
+              <button
+                type="button"
+                aria-label={collapsed ? t("manager.expandGroup") : t("manager.collapseGroup")}
+                aria-expanded={!collapsed}
+                className="flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-500 active:bg-gray-200"
+                onClick={() => toggleCollapsed(g.id)}
+              >
+                <Icon name={collapsed ? "chevron" : "down"} className="size-4" />
+              </button>
+            ) : (
+              <span className="size-9 shrink-0" />
+            )}
 
-            <span dir="auto" className="flex-1 truncate">
-              {g.name}
-            </span>
+            <button
+              type="button"
+              className={`${item(isGroup(g.id))} min-w-0`}
+              onClick={() => props.onPick({ kind: "notes", group: g.id })}
+            >
+              <span style={{ color: colorHex(g.color, dark, palette) }}>
+                <Icon name="folder" className="size-4" />
+              </span>
 
-            <span className="text-gray-500">{props.notes.filter((n) => n.group_id === g.id).length}</span>
-          </button>
+              <span dir="auto" className="flex-1 truncate">
+                {g.name}
+              </span>
+
+              <span className="text-gray-500">{props.notes.filter((n) => n.group_id === g.id).length}</span>
+            </button>
+          </div>
         ))}
 
         {newGroup === null ? (

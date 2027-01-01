@@ -145,7 +145,7 @@ type Envelope = {
 
 Payloads, each validated with Zod:
 - **note**: `title`, `content` (ProseMirror JSON, images included as data URLs), `contentText` (plain text for search/preview), `contentBase` (the `clocks.content` of the body this edit started from, see §6.4), `contentBases?` (that clock and the 9 before it, newest first; missing from older app versions), `color`, `textColor?`, `fontFamily`, `fontSize`, `groupId?`, tags as `"tag:<tagId>": true` fields, `pinned`, `locked?` (read-only; left out while false, so older notes and app versions are unaffected), `fillIn?` (its `{{name}}`s are placeholders for Fill in and copy, [ADR 0024](docs/decisions/0024-fill-in-and-copy.md); left out while false), `paper?` (`dots`/`lines`/`grid` behind the text; left out while plain), `sortOrder?` (place in the manual sort, smallest first; left out until the note is moved), `archivedAt?`, `trashedAt?`, `createdAt`, `updatedAt`, `clocks` (map of field → HLC, used for field-level merge; set elements get their own entries).
-- **group**: `name`, `color`, `sortOrder`, `clocks`.
+- **group**: `name`, `color`, `sortOrder`, `parentId?` (the group it sits in, Memoa 2.0; left out at the top level, so older groups and app versions are unaffected; `features/groups/tree.ts` promotes orphans and cuts loops), `clocks`.
 - **tag**: `name`, `color?`, `clocks`.
 - **reminder**: `noteId`, `fireAt` (UTC ms), `tz`, `rrule?` (RFC 5545 subset: daily/weekly/monthly/yearly + interval), `snoozedUntil?`, `doneAt?`, `clocks`.
 - **settings**: synced user preferences (defaults for new notes, palette, language, theme, note templates).
@@ -153,7 +153,7 @@ Payloads, each validated with Zod:
 On the client, entities are also expanded into queryable tables (`notes`, `groups`, `tags`, `note_tags`, `reminders`) plus `notes_fts` (FTS5). The envelope is the unit of sync; the expanded tables are for the UI.
 
 ### 5.2 Device-local only (never synced)
-- `note_windows`: `note_id`, `x`, `y`, `width`, `height`, `monitor_name`, `visible`, `rolled_up`, `minimized` (shown as a small dot), `opacity`, `always_on_top`, `z_order`, `updated_at`.
+- `note_windows`: `note_id`, `x`, `y`, `width`, `height`, `monitor_name`, `visible`, `rolled_up`, `minimized` (shown as a small dot), `opacity`, `always_on_top`, `z_order`, `updated_at`. Where a note sat rolled up before it expanded (so it rolls back to the right edge) is kept in the note window's web storage (`features/desktop/rollMemory.ts`), also device-local.
 - `device_settings`: hotkeys, autostart, visible group, "transparent when unfocused", signed-in account name (tokens live in OS secure storage, never here).
 - `notes.local_only` (and `notes.has_conflict`): non-synced columns. A `local_only` note and its reminders stay out of the sync scan, so it never reaches Drive and other devices drop their copy ([ADR 0020](docs/decisions/0020-local-only-notes.md)).
 - `outbox`: pending changes, one row per entity (`entity_id`, `hlc`, `envelope`, `created_at`).
