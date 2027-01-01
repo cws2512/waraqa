@@ -34,6 +34,10 @@ local-only notes and pictures, never reads anything back, and is kept apart from
 stops uploads at once; a missing `drive.file` grant shows a "sign in again to allow" notice and sync
 goes on). With E2EE on, it uploads nothing until the user chooses plain text.
 
+**Memoa 2.1 adds the way back in:** the **request sheet** `Memoa_AI_Bridge/Memoa_AI_Requests`, where
+a cloud assistant adds edit requests as rows that Memoa checks with the rules below and applies
+([ai-request-sheet.md](ai-request-sheet.md)).
+
 ## The rules (all in `protocol.ts`, all tested)
 
 1. **Off by default.** The user turns it on in Settings → AI assistant on this PC. Off means the
@@ -72,6 +76,7 @@ picked once and kept (Settings shows the full address); if it's taken at start, 
 | `create` | `title`, `text`, `color?`, `groupId?` (must exist) | `{ ok, note }` |
 | `update` | `id`, `baseUpdatedAt`, `title?`, `text?`, `color?` | `{ ok, note }`, or `conflict` / `locked` |
 | `trash` | `id`, `baseUpdatedAt` | `{ ok }`, or `conflict` / `locked` |
+| `append` (2.1) | `id`, `baseUpdatedAt`, `text` | `{ ok, note }`: the text is added below the body, whose formatting and pictures stay; `unsupported` when the body can't be added to safely (nothing changes), or `conflict` / `locked` / `empty` |
 
 A note in an answer: `{ id, title, text, color, groupId, locked, updatedAt }`.
 

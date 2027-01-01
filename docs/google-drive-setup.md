@@ -21,6 +21,9 @@ Takes about 15 minutes.
 2. At the top, open the project picker → **New project** → name `Waraqa` → **Create**. Make sure
    it's selected in the picker afterwards.
 3. Search bar → **Google Drive API** → **Enable**.
+4. Search bar → **Google Sheets API** → **Enable** (Memoa 2.1: for the AI edit request sheet; it uses
+   the same `drive.file` access, so no new scope). Already set up before Memoa 2.1? This is the only
+   new step.
 
 ## 2. The sign-in screen (consent screen)
 
