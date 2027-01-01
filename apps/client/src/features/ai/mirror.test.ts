@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { MIRROR_FOLDER, MIRROR_README_TEXT, mirrorFile, mirrorGate, mirrorKey, type MirrorNoteRow } from "./mirror";
+import {
+  MIRROR_FOLDER,
+  mirrorFile,
+  mirrorGate,
+  mirrorKey,
+  mirrorReadme,
+  REQUEST_SHEET,
+  REQUEST_SHEET_CSV,
+  SHEET_TYPE,
+  type MirrorNoteRow,
+} from "./mirror";
 import { mirrorDrive, NeedsConsent } from "./mirrorDrive";
 
 const row = (id: string, extra: Partial<MirrorNoteRow> = {}): MirrorNoteRow => ({
@@ -99,15 +109,18 @@ describe("what the mirror writes", () => {
   });
 
   it("explains itself in the README, and the notes are plain text", () => {
-    expect(MIRROR_README_TEXT).toContain("notes.json");
+    expect(mirrorReadme(null)).toContain("notes.json");
 
-    expect(MIRROR_README_TEXT).toContain("NOT encrypted");
+    expect(mirrorReadme(null)).toContain("NOT encrypted");
   });
 });
 
 /** Just enough of Drive for the mirror: files by id in folders, and a switch for the missing scope. */
 function fakeDrive() {
-  const files = new Map<string, { name: string; parents: string[]; body: string; trashed: boolean; folder: boolean }>();
+  const files = new Map<
+    string,
+    { name: string; parents: string[]; body: string; trashed: boolean; folder: boolean; mimeType?: string }
+  >();
 
   const state = { noScope: false, calls: [] as string[] };
 
@@ -140,8 +153,16 @@ function fakeDrive() {
 
       const parent = /'([^']+)' in parents/.exec(q)?.[1];
 
+      const type = /mimeType = '([^']+)'/.exec(q)?.[1];
+
       const found = [...files.entries()]
-        .filter(([, f]) => !f.trashed && f.name === name && (!parent || f.parents.includes(parent)))
+        .filter(
+          ([, f]) =>
+            !f.trashed &&
+            f.name === name &&
+            (!parent || f.parents.includes(parent)) &&
+            (!type || f.mimeType === type || (type.endsWith(".folder") && f.folder)),
+        )
         .map(([id, f]) => ({ id, name: f.name }));
 
       return json({ files: found });
@@ -150,7 +171,7 @@ function fakeDrive() {
     if (method === "GET") {
       const f = files.get(id);
 
-      return f ? json({ id, trashed: f.trashed }) : json({}, 404);
+      return f ? json({ id, trashed: f.trashed, mimeType: f.mimeType }) : json({}, 404);
     }
 
     if (method === "POST" && url.pathname === "/drive/v3/files") {
@@ -166,13 +187,20 @@ function fakeDrive() {
     if (method === "POST") {
       const parts = String(init.body).split("--memoa-mirror");
 
-      const meta = JSON.parse(parts[1].split("\r\n\r\n")[1]) as { name: string; parents: string[] };
+      const meta = JSON.parse(parts[1].split("\r\n\r\n")[1]) as { name: string; parents: string[]; mimeType?: string };
 
       const body = parts[2].split("\r\n\r\n").slice(1).join("\r\n\r\n").replace(/\r\n$/, "");
 
       const newId = `id${next++}`;
 
-      files.set(newId, { name: meta.name, parents: meta.parents, body, trashed: false, folder: false });
+      files.set(newId, {
+        name: meta.name,
+        parents: meta.parents,
+        body,
+        trashed: false,
+        folder: false,
+        mimeType: meta.mimeType,
+      });
 
       return json({ id: newId });
     }
@@ -205,7 +233,7 @@ function fakeDrive() {
   return { files, state, fetch: fetch as typeof globalThis.fetch };
 }
 
-const empty = { folderId: null, notesId: null, readmeId: null };
+const empty = { folderId: null, notesId: null, readmeId: null, requestsId: null };
 
 describe("the mirror folder in Drive", () => {
   it("makes the folder once, then rewrites the same files", async () => {
@@ -213,7 +241,7 @@ describe("the mirror folder in Drive", () => {
 
     const mirror = mirrorDrive({ fetch: drive.fetch, token: async () => "t" });
 
-    const ids = await mirror.upload(empty, '{"v":1}', "readme");
+    const ids = await mirror.upload(empty, '{"v":1}', () => "readme");
 
     const folder = drive.files.get(ids.folderId ?? "");
 
@@ -221,7 +249,7 @@ describe("the mirror folder in Drive", () => {
 
     expect(drive.files.get(ids.notesId ?? "")?.body).toBe('{"v":1}');
 
-    const again = await mirror.upload(ids, '{"v":2}', "readme");
+    const again = await mirror.upload(ids, '{"v":2}', () => "readme");
 
     expect(again).toEqual(ids);
 
@@ -235,9 +263,9 @@ describe("the mirror folder in Drive", () => {
 
     const mirror = mirrorDrive({ fetch: drive.fetch, token: async () => "t" });
 
-    const first = await mirror.upload(empty, "{}", "r");
+    const first = await mirror.upload(empty, "{}", () => "r");
 
-    const second = await mirror.upload(empty, "{}", "r");
+    const second = await mirror.upload(empty, "{}", () => "r");
 
     expect(second.folderId).toBe(first.folderId);
 
@@ -249,11 +277,11 @@ describe("the mirror folder in Drive", () => {
 
     const mirror = mirrorDrive({ fetch: drive.fetch, token: async () => "t" });
 
-    const ids = await mirror.upload(empty, "{}", "r");
+    const ids = await mirror.upload(empty, "{}", () => "r");
 
     drive.files.delete(ids.notesId ?? "");
 
-    const after = await mirror.upload(ids, '{"back":true}', "r");
+    const after = await mirror.upload(ids, '{"back":true}', () => "r");
 
     expect(after.notesId).not.toBe(ids.notesId);
 
@@ -267,7 +295,7 @@ describe("the mirror folder in Drive", () => {
 
     const mirror = mirrorDrive({ fetch: drive.fetch, token: async () => "t" });
 
-    await expect(mirror.upload(empty, "{}", "r")).rejects.toBeInstanceOf(NeedsConsent);
+    await expect(mirror.upload(empty, "{}", () => "r")).rejects.toBeInstanceOf(NeedsConsent);
   });
 
   it("moves the folder to Drive's trash, never deletes it for good", async () => {
@@ -275,7 +303,7 @@ describe("the mirror folder in Drive", () => {
 
     const mirror = mirrorDrive({ fetch: drive.fetch, token: async () => "t" });
 
-    const ids = await mirror.upload(empty, "{}", "r");
+    const ids = await mirror.upload(empty, "{}", () => "r");
 
     await mirror.trashFolder(ids);
 
@@ -298,10 +326,108 @@ describe("the mirror folder in Drive", () => {
       token: async () => "t",
     });
 
-    await mirror.upload(empty, "{}", "r");
+    await mirror.upload(empty, "{}", () => "r");
 
     expect(urls.every((u) => u.startsWith("https://www.googleapis.com/"))).toBe(true);
 
     expect(urls.some((u) => u.includes("appDataFolder"))).toBe(false);
+  });
+});
+
+describe("the request sheet (first step: made, not read yet)", () => {
+  it("makes one Google Sheet in the mirror folder, with the header row", async () => {
+    const drive = fakeDrive();
+
+    const mirror = mirrorDrive({ fetch: drive.fetch, token: async () => "t" });
+
+    const ids = await mirror.upload(empty, "{}", () => "r");
+
+    const sheet = drive.files.get(ids.requestsId ?? "");
+
+    expect(sheet?.name).toBe(REQUEST_SHEET);
+
+    expect(sheet?.mimeType).toBe(SHEET_TYPE);
+
+    expect(sheet?.parents).toEqual([ids.folderId]);
+
+    expect(sheet?.body).toBe(REQUEST_SHEET_CSV);
+
+    expect(REQUEST_SHEET_CSV.trim().split(",")).toHaveLength(14);
+  });
+
+  it("never rewrites the sheet once it is there, so assistants' rows stay", async () => {
+    const drive = fakeDrive();
+
+    const mirror = mirrorDrive({ fetch: drive.fetch, token: async () => "t" });
+
+    const ids = await mirror.upload(empty, "{}", () => "r");
+
+    const sheet = drive.files.get(ids.requestsId ?? "");
+
+    if (sheet) {
+      sheet.body = "header\nrow from an assistant";
+    }
+
+    drive.state.calls.length = 0;
+
+    const again = await mirror.upload(ids, '{"v":2}', () => "r");
+
+    expect(again.requestsId).toBe(ids.requestsId);
+
+    expect(drive.files.get(ids.requestsId ?? "")?.body).toBe("header\nrow from an assistant");
+
+    expect(drive.state.calls).not.toContain(`PATCH /upload/drive/v3/files/${ids.requestsId}`);
+
+    expect([...drive.files.values()].filter((f) => f.name === REQUEST_SHEET)).toHaveLength(1);
+  });
+
+  it("finds the sheet again on another device instead of making a second one", async () => {
+    const drive = fakeDrive();
+
+    const mirror = mirrorDrive({ fetch: drive.fetch, token: async () => "t" });
+
+    const first = await mirror.upload(empty, "{}", () => "r");
+
+    const second = await mirror.upload(empty, "{}", () => "r");
+
+    expect(second.requestsId).toBe(first.requestsId);
+
+    expect([...drive.files.values()].filter((f) => f.name === REQUEST_SHEET)).toHaveLength(1);
+  });
+
+  it("makes a new sheet when the old one was moved to Drive's trash", async () => {
+    const drive = fakeDrive();
+
+    const mirror = mirrorDrive({ fetch: drive.fetch, token: async () => "t" });
+
+    const ids = await mirror.upload(empty, "{}", () => "r");
+
+    const old = drive.files.get(ids.requestsId ?? "");
+
+    if (old) {
+      old.trashed = true;
+    }
+
+    const after = await mirror.upload(ids, "{}", () => "r");
+
+    expect(after.requestsId).not.toBe(ids.requestsId);
+
+    expect(drive.files.get(after.requestsId ?? "")?.body).toBe(REQUEST_SHEET_CSV);
+  });
+
+  it("writes the sheet's name and id into the README", async () => {
+    const drive = fakeDrive();
+
+    const mirror = mirrorDrive({ fetch: drive.fetch, token: async () => "t" });
+
+    const ids = await mirror.upload(empty, "{}", mirrorReadme);
+
+    const readme = drive.files.get(ids.readmeId ?? "")?.body ?? "";
+
+    expect(readme).toContain(REQUEST_SHEET);
+
+    expect(readme).toContain(`id ${ids.requestsId}`);
+
+    expect(readme).toContain("guide");
   });
 });

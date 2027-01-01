@@ -5,6 +5,7 @@ import { execute, select } from "../../db";
 import { applyDocumentLang, translate, type Key, type Vars } from "../../i18n";
 import { notifyChange } from "../../lib/events";
 import { AI_DEFAULTS, AiInterfaceSettings } from "../ai/protocol";
+import { EMPTY_LEDGER, Ledger } from "../ai/requestSheet";
 import { PALETTE_SET_NAMES } from "../notes/colors";
 import { SORTS } from "../search/filter";
 import { SEARCH_METHODS } from "../search/methods";
@@ -64,9 +65,7 @@ export const Prefs = z.object({
   /** Typing one of `wrapPairs` over selected text puts it around the text instead of replacing it. */
   wrapSelection: z.boolean().catch(true),
   /** Two characters each: the one typed (goes before the text) and the one that goes after it. */
-  wrapPairs: z
-    .array(z.string().refine((p) => [...p].length === 2))
-    .catch(["''", '""', "``", "()", "[]", "{}", "<>"]),
+  wrapPairs: z.array(z.string().refine((p) => [...p].length === 2)).catch(["''", '""', "``", "()", "[]", "{}", "<>"]),
   /** Keyboard combos that insert a symbol while typing in a note; see editor/symbolShortcuts.ts. */
   symbolShortcuts: z
     .array(z.object({ key: z.string(), text: z.string() }))
@@ -251,8 +250,21 @@ export const DeviceSettings = z.object({
   aiInterface: AiInterfaceSettings.catch(() => ({ ...AI_DEFAULTS })),
   /** Where this device last wrote the AI mirror in Drive (file ids, made by this app; this device only). */
   aiMirrorIds: z
-    .object({ folderId: z.string().nullable(), notesId: z.string().nullable(), readmeId: z.string().nullable() })
-    .catch({ folderId: null, notesId: null, readmeId: null }),
+    .object({
+      folderId: z.string().nullable(),
+      notesId: z.string().nullable(),
+      readmeId: z.string().nullable(),
+      // Memoa 2.1: missing in settings saved by 2.0.4, so it falls back to null without losing the rest.
+      requestsId: z.string().nullable().catch(null),
+    })
+    .catch({ folderId: null, notesId: null, readmeId: null, requestsId: null }),
+  /**
+   * Memoa 2.1: this device acts on the AI request sheet (features/ai/requestSheetRun.ts). null = the
+   * platform's default: on for Windows, off for Android, so one device (the PC) applies requests.
+   */
+  aiRequests: z.boolean().nullable().catch(null),
+  /** The request ids this device answered and today's counts (the sheet's own status isn't trusted). */
+  aiRequestsLedger: Ledger.catch(() => ({ ...EMPTY_LEDGER })),
 });
 
 export const FORMAT_BAR = DeviceSettings.shape.formatBar.unwrap().options;

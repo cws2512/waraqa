@@ -2,10 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { error as logError } from "@tauri-apps/plugin-log";
 import { z } from "zod";
-import { listGroups } from "../groups/groups";
-import { createNote, fromText, listNotes, updateNote, type NotePatch } from "../notes/notes";
 import { saveDevice, useSettings } from "../settings/settings";
-import { handleAiRequest, type NoteOps } from "./apply";
+import { handleAiRequest } from "./apply";
+import { ops } from "./noteOps";
 import { aiReply, parseBody, redact } from "./protocol";
 
 /**
@@ -18,41 +17,6 @@ export const Endpoint = z.object({ port: z.number().int(), url: z.string() });
 export type Endpoint = z.infer<typeof Endpoint>;
 
 const Incoming = z.object({ id: z.number().int(), body: z.string() });
-
-const ops: NoteOps = {
-  list: listNotes,
-  create: async ({ title, text, color, groupId }) => {
-    const { prefs } = useSettings.getState();
-
-    return createNote({
-      title,
-      color: color ?? prefs.noteColor,
-      font_family: prefs.noteFontFamily,
-      font_size: prefs.noteFontSize,
-      group_id: groupId,
-      ...fromText(text),
-    });
-  },
-  update: async (id, { title, text, color }) => {
-    const patch: NotePatch = {};
-
-    if (title !== undefined) {
-      patch.title = title;
-    }
-
-    if (text !== undefined) {
-      Object.assign(patch, fromText(text));
-    }
-
-    if (color !== undefined) {
-      patch.color = color;
-    }
-
-    await updateNote(id, patch);
-  },
-  trash: (id) => updateNote(id, { trashed_at: Date.now() }),
-  groupIds: async () => (await listGroups()).map((g) => g.id),
-};
 
 let listening = false;
 

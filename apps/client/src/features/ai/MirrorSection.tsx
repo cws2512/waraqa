@@ -4,6 +4,7 @@ import { savePrefs, useSettings, useT } from "../settings/settings";
 import { signIn } from "../sync/account";
 import { MIRROR_FOLDER } from "./mirror";
 import { mirrorNow, trashMirrorFolder, useMirror } from "./mirrorRun";
+import { RequestSheetSection } from "./RequestSheetSection";
 
 const button = "rounded border border-gray-300 bg-white px-3 py-1 text-sm active:bg-gray-100";
 
@@ -128,6 +129,8 @@ export function MirrorSection() {
           {problem}
         </p>
       )}
+
+      <RequestSheetSection />
     </div>
   );
 }

@@ -14,6 +14,36 @@ export const MIRROR_NOTES = "notes.json";
 
 export const MIRROR_README = "README.txt";
 
+/**
+ * The request sheet (Memoa 2.1, docs/ai-request-sheet.md): a Google Sheet that Memoa makes in the
+ * mirror folder, so that it falls under `drive.file`, and that AI assistants add edit requests to.
+ * The mirror makes it with its header row; requestSheetRun.ts sets up its tabs and acts on it.
+ */
+export const REQUEST_SHEET = "Memoa_AI_Requests";
+
+export const SHEET_TYPE = "application/vnd.google-apps.spreadsheet";
+
+/** The sheet's columns, A to N. A–J are the assistant's; K–N are Memoa's. */
+export const REQUEST_COLUMNS = [
+  "request_id",
+  "agent",
+  "created_at",
+  "op",
+  "note_id",
+  "base_updated_at",
+  "title",
+  "text",
+  "color",
+  "group_id",
+  "status",
+  "result",
+  "processed_at",
+  "processed_by",
+] as const;
+
+/** The header row as CSV, which Drive turns into the sheet's first row when it makes the sheet. */
+export const REQUEST_SHEET_CSV = `${REQUEST_COLUMNS.join(",")}\n`;
+
 /** The Drive scope the mirror needs: only files and folders this app made itself, never the whole Drive. */
 export const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 
@@ -122,20 +152,34 @@ export function mirrorKey(file: MirrorFile): string {
   return JSON.stringify({ ...file, exportedAt: "" });
 }
 
-export const MIRROR_README_TEXT = `Memoa AI bridge
+/** The README, with the request sheet's id when there is one (Memoa 2.1). */
+export function mirrorReadme(sheetId: string | null): string {
+  const sheet = sheetId
+    ? `- ${REQUEST_SHEET} (a Google Sheet, id ${sheetId},
+  https://docs.google.com/spreadsheets/d/${sheetId}): where an assistant asks Memoa to change notes.
+  Add one row per request to its "requests" tab, below the header; its "guide" tab explains the
+  columns, the allowed operations (create, update, append, trash) and the limits. Memoa fills in
+  columns K-N (status, result, processed_at, processed_by) about a minute later, on the device set
+  to act on it (Windows by default), when "AI edit request sheet" is ticked there.
+`
+    : `- ${REQUEST_SHEET} (a Google Sheet) appears here after the next upload: where an assistant asks
+  Memoa to change notes.
+`;
+
+  return `Memoa AI bridge
 ================
 
-This folder is a read-only copy of the notes in Memoa, made so that an AI assistant you use
-(for example one in the cloud) can read them when you ask it to.
+This folder lets an AI assistant you use (for example one in the cloud) read the notes in Memoa,
+and ask Memoa to change them.
 
 - notes.json: every note (title, text, color, group, pinned/locked/archived, dates) and the groups.
   Notes in the trash and notes kept "on this device only" are left out, and so are pictures.
-- Memoa rewrites these files after changes. Edits made here are not read back into Memoa and are
-  overwritten: change notes in Memoa itself.
-- Turn this off in Memoa: Settings -> Google Drive sync -> "Mirror my notes to a Google Drive folder".
-  Memoa's own sync doesn't use this folder; deleting it changes nothing in Memoa.
+  It's a read-only copy: Memoa rewrites it after changes, and edits made to it are overwritten.
+${sheet}- Turn the mirror off in Memoa: Settings -> Google Drive sync -> "Mirror my notes to a Google Drive
+  folder". Memoa's own sync doesn't use this folder; deleting it changes nothing in Memoa.
 - The text here is NOT encrypted, even if Memoa's sync is.
 `;
+}
 
 /** Whether to upload now, from the settings and the account's state. */
 export type MirrorGate = "off" | "signed_out" | "needs_ack" | "go";

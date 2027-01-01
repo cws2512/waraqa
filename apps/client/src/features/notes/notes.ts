@@ -187,6 +187,41 @@ export function fromText(text: string) {
   return { content: JSON.stringify(textToDoc(clean)), content_text: clean };
 }
 
+/**
+ * The body with `text` added below it as plain paragraphs (Memoa 2.1, an AI's `append`): everything
+ * already in the body (formatting, lists, pictures) stays as it is. Null when the stored body isn't a
+ * document Memoa can add to safely; the caller then changes nothing.
+ */
+export function appendText(content: string, contentText: string, text: string) {
+  const clean = text.replace(/\r\n?/g, "\n").trim();
+
+  let doc: unknown;
+
+  try {
+    doc = JSON.parse(content);
+  } catch {
+    return null;
+  }
+
+  if (
+    typeof doc !== "object" ||
+    doc === null ||
+    (doc as { type?: unknown }).type !== "doc" ||
+    !Array.isArray((doc as { content?: unknown }).content)
+  ) {
+    return null;
+  }
+
+  const body = doc as { type: "doc"; content: unknown[] };
+
+  const before = contentText.replace(/\s+$/, "");
+
+  return {
+    content: JSON.stringify({ ...body, content: [...body.content, ...textToDoc(clean).content] }),
+    content_text: before ? `${before}\n${clean}` : clean,
+  };
+}
+
 /** A note body with a picture (a data URL) and, below it, the text that came with it. */
 export function fromImage(src: string, text: string) {
   const below = fromText(text);

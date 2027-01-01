@@ -5,6 +5,7 @@ import { z } from "zod";
 import { error as logError } from "@tauri-apps/plugin-log";
 import { applyAiInterface } from "../../features/ai/bridge";
 import { startMirror } from "../../features/ai/mirrorRun";
+import { startRequestSheet } from "../../features/ai/requestSheetRun";
 import * as desktop from "../../features/desktop/desktop";
 import { applyHotkeys } from "../../features/desktop/hotkeys";
 import { listenForInbox, openInbox } from "../../features/inbox/capture";
@@ -186,6 +187,9 @@ export async function startDesktop() {
 
   // The Drive mirror folder for outside AIs (Settings → Google Drive sync), beside sync.
   await startMirror();
+
+  // Windows acts on the AI request sheet by default (one device applies each request).
+  startRequestSheet(true);
 
   runJump(await invoke<string | null>("take_launch"));
 
