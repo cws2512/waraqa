@@ -111,6 +111,41 @@ export function darken(hex: string, amount: number): string {
   return `#${parts.join("")}`;
 }
 
+/** `hex` moved `amount` (0 to 1) of the way toward `target`; either left as is when not #rrggbb. */
+export function mix(hex: string, target: string, amount: number): string {
+  const a = /^#([0-9a-f]{6})$/i.exec(hex);
+
+  const b = /^#([0-9a-f]{6})$/i.exec(target);
+
+  if (!a || !b) {
+    return hex;
+  }
+
+  const [na, nb] = [parseInt(a[1], 16), parseInt(b[1], 16)];
+
+  const parts = [16, 8, 0].map((shift) => {
+    const from = (na >> shift) & 0xff;
+
+    const to = (nb >> shift) & 0xff;
+
+    return Math.round(from + (to - from) * amount)
+      .toString(16)
+      .padStart(2, "0");
+  });
+
+  return `#${parts.join("")}`;
+}
+
+/**
+ * A note's border (Memoa 2.0.1): a deeper shade of the note's own color instead of a gray line, so
+ * the outline goes with the title bar. In dark mode it is mixed toward white, since a dark color made
+ * darker still would vanish on the dark paper. A white note keeps a soft gray outline, so it still
+ * stands apart from a white background.
+ */
+export function noteBorderColor(noteColor: string, dark: boolean): string {
+  return dark ? mix(noteColor, "#ffffff", 0.25) : darken(noteColor, 0.3);
+}
+
 const DARK = "#1f1f1f";
 
 const LIGHT = "#ffffff";

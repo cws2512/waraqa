@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { atRightEdge, expandInside, rollUpTo, type Rect } from "./placement";
 
-const rolledSize = { width: 260, height: 28 };
+const rolledSize = { width: 182, height: 20 };
 
 const big = { width: 400, height: 300 };
 
@@ -13,7 +13,7 @@ describe("expanding a rolled-up note inside the screen", () => {
   });
 
   it("moves left to line up with the right edge when it would run off the screen", () => {
-    const rolled = { x: 1920 - 260, y: 50, ...rolledSize };
+    const rolled = { x: 1920 - 182, y: 50, ...rolledSize };
 
     expect(expandInside(rolled, big, screen)).toEqual({ x: 1920 - 400, y: 50, ...big });
   });
@@ -27,7 +27,7 @@ describe("expanding a rolled-up note inside the screen", () => {
   it("works on a monitor left of the primary one (negative coordinates)", () => {
     const left: Rect = { x: -1280, y: 0, width: 1280, height: 984 };
 
-    const rolled = { x: -260, y: 10, ...rolledSize };
+    const rolled = { x: -182, y: 10, ...rolledSize };
 
     expect(expandInside(rolled, big, left)).toEqual({ x: -400, y: 10, ...big });
   });
@@ -53,7 +53,7 @@ describe("rolling the note up again", () => {
   const screen: Rect = { x: 0, y: 0, width: 1920, height: 1040 };
 
   it("goes back to the right edge it was rolled up at", () => {
-    const rolled = { x: 1920 - 260, y: 50 };
+    const rolled = { x: 1920 - 182, y: 50 };
 
     const expanded = expandInside({ ...rolled, ...rolledSize }, big, screen);
 
@@ -73,7 +73,7 @@ describe("rolling the note up again", () => {
   it("keeps the right edge when an expanded note at the right edge rolls up", () => {
     const expanded = { x: 1920 - 400, y: 80, ...big };
 
-    expect(rollUpTo(expanded, rolledSize, screen, null, 2)).toEqual({ x: 1920 - 260, y: 80 });
+    expect(rollUpTo(expanded, rolledSize, screen, null, 2)).toEqual({ x: 1920 - 182, y: 80 });
   });
 
   it("keeps the top-left corner everywhere else", () => {

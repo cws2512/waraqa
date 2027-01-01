@@ -296,7 +296,7 @@ export const en = {
   "manager.groupName": "Group name",
   "titleMenu.title": "Note title",
   "titleMenu.hint": "Enter saves · Esc cancels",
-  "titleMenu.more": "More options…",
+  "titleMenu.commands": "Note commands",
   "manager.newSubgroup": "New subgroup",
   "manager.subgroupName": "Subgroup name",
   "manager.moveGroup": "Move to…",

@@ -3,7 +3,12 @@ import { colorHex, EXTRA_COLORS, PALETTE_NAMES, readableTextColor } from "../../
 import type { Note } from "../../features/notes/notes";
 import { changeNote } from "../../features/notes/undo";
 import { useSettings, useT } from "../../features/settings/settings";
-import { Icon } from "../../lib/Icon";
+import type { MenuItem } from "../../lib/ContextMenu";
+import { Icon, type IconName } from "../../lib/Icon";
+
+/** A note command, or a group of them (Font, Export…); `checked` marks the current choice. */
+export type BoxEntry =
+  (MenuItem & { checked?: boolean }) | { label: string; icon: IconName; items: (MenuItem & { checked?: boolean })[] };
 
 type Props = {
   note: Note;
@@ -13,8 +18,8 @@ type Props = {
   onClose: () => void;
   /** Hovering a swatch shows that color on the note (null: back to its own). */
   onPreview: (color: string | null) => void;
-  /** Opens the whole note menu (the native one), for everything that isn't title or color. */
-  onMore: () => void;
+  /** The note's other commands, in groups, listed right in the box (Memoa 2.0.1). */
+  commands: BoxEntry[][];
 };
 
 /**
@@ -22,9 +27,11 @@ type Props = {
  * itself to edit and the note's colors, in place of the separate Title and color window. Enter saves
  * the title, Esc or a click elsewhere closes without saving it; both wait while an IME (Korean,
  * Japanese) is composing. A swatch changes the color at once, so it can be undone with Ctrl+Z.
- * It replaces the color button of the formatting bar on Windows.
+ * It replaces the color button of the formatting bar on Windows. Under the colors, every other note
+ * command is listed in the box itself (Memoa 2.0.1), one click each; a group such as Font or Export
+ * opens in place. The box scrolls when the note is too short to show it all.
  */
-export function TitleMenu({ note, top, onClose, onPreview, onMore }: Props) {
+export function TitleMenu({ note, top, onClose, onPreview, commands }: Props) {
   const t = useT();
 
   const dark = useSettings((s) => s.dark);
@@ -85,6 +92,39 @@ export function TitleMenu({ note, top, onClose, onPreview, onMore }: Props) {
 
   const setColor = (color: string) => void changeNote(note, { color });
 
+  /** Runs a command after the box has closed, so a command that opens something (find, options) gets the note. */
+  const run = (item: MenuItem) => {
+    onClose();
+
+    item.onSelect();
+  };
+
+  const row =
+    "flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-start hover:bg-gray-100 focus-visible:bg-gray-100 focus-visible:outline-none";
+
+  const commandRow = (item: MenuItem & { checked?: boolean }) => (
+    <button
+      key={item.label}
+      type="button"
+      role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
+      aria-checked={item.checked}
+      onClick={() => run(item)}
+      className={`${row} ${item.danger ? "text-red-700" : ""}`}
+    >
+      {item.checked === undefined ? (
+        <Icon name={item.icon} className="size-3" />
+      ) : (
+        <span className="flex size-3 items-center justify-center">
+          {item.checked && <Icon name="check" className="size-3" />}
+        </span>
+      )}
+
+      <span className="flex-1 truncate">{item.label}</span>
+
+      {item.shortcut && <span className="shrink-0 text-[10px] text-gray-400 tabular-nums">{item.shortcut}</span>}
+    </button>
+  );
+
   const swatch =
     "relative flex size-5 shrink-0 items-center justify-center rounded-full border border-black/25 aria-pressed:ring-2 aria-pressed:ring-black/70 aria-pressed:ring-offset-1";
 
@@ -99,7 +139,17 @@ export function TitleMenu({ note, top, onClose, onPreview, onMore }: Props) {
       ref={box}
       role="dialog"
       aria-label={t("note.renameColor")}
-      className="absolute inset-x-1 z-20 max-h-[calc(100%-2rem)] space-y-1.5 overflow-y-auto rounded-md border border-black/15 bg-white p-2 text-xs text-gray-900 shadow-lg"
+      onKeyDown={(e) => {
+        // Esc on a command closes the box too (the title field handles its own keys first).
+        if (e.key === "Escape" && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+          e.preventDefault();
+
+          e.stopPropagation();
+
+          onClose();
+        }
+      }}
+      className="absolute inset-x-1 z-20 max-h-[calc(100%-1.75rem)] space-y-1.5 overflow-y-auto overscroll-contain rounded-md border border-black/15 bg-white p-2 text-xs text-gray-900 shadow-lg"
       style={{ top }}
     >
       <input
@@ -195,15 +245,30 @@ export function TitleMenu({ note, top, onClose, onPreview, onMore }: Props) {
         />
       </div>
 
-      <button
-        type="button"
-        onClick={onMore}
-        className="flex w-full items-center gap-1 rounded px-1 py-0.5 text-start hover:bg-gray-100"
-      >
-        <Icon name="more" className="size-3" />
+      {/* Every other note command, right here (Memoa 2.0.1). */}
+      <div role="menu" aria-label={t("titleMenu.commands")} className="border-t border-gray-200 pt-1">
+        {commands.map((group, i) => (
+          <div key={i} className={i > 0 ? "mt-1 border-t border-gray-100 pt-1" : ""}>
+            {group.map((entry) =>
+              "items" in entry ? (
+                <details key={entry.label} className="group/sub">
+                  <summary className={`${row} cursor-default list-none`}>
+                    <Icon name={entry.icon} className="size-3" />
 
-        {t("titleMenu.more")}
-      </button>
+                    <span className="flex-1 truncate">{entry.label}</span>
+
+                    <Icon name="down" className="size-3 opacity-50 group-open/sub:rotate-180" />
+                  </summary>
+
+                  <div className="ms-3">{entry.items.map(commandRow)}</div>
+                </details>
+              ) : (
+                commandRow(entry)
+              ),
+            )}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
