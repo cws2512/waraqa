@@ -174,8 +174,8 @@ private class Factory(private val context: Context) : RemoteViewsService.RemoteV
 
   companion object {
     val PALETTE = mapOf(
-      "yellow" to "#ffea84", "green" to "#b4eaa6", "blue" to "#b0d6ff", "pink" to "#ffb8d4",
-      "purple" to "#d4bdff", "orange" to "#ffc681", "gray" to "#d5d5d5", "white" to "#ffffff",
+      "yellow" to "#ffdc2e", "green" to "#7fdc5a", "blue" to "#5eb4ff", "pink" to "#ff7fb3",
+      "purple" to "#b08cff", "orange" to "#ff9d3a", "gray" to "#d5d5d5", "white" to "#ffffff",
     )
 
     val DARK_PALETTE = mapOf(
