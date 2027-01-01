@@ -48,7 +48,7 @@ the box to turn it all off; typing then replaces the selected text. It syncs to 
 
 These are kept on this computer only:
 
-- **Start with Windows:** opens Waraqa (in the tray) when you sign in to Windows, so your notes
+- **Start with Windows:** opens Memoa (in the tray) when you sign in to Windows, so your notes
   and reminders are always there.
 - **Make notes more transparent when not focused:** notes fade a little until you click them.
 - **Formatting bar under notes:** while typing in the note (the default), always, or never.
@@ -72,7 +72,7 @@ These are kept on this computer only:
 
 ## Global hotkeys
 
-These keys work from anywhere in Windows, even when Waraqa isn't in front.
+These keys work from anywhere in Windows, even when Memoa isn't in front.
 
 | Keys | What it does |
 |---|---|
@@ -87,7 +87,7 @@ These keys work from anywhere in Windows, even when Waraqa isn't in front.
 | `Ctrl+Alt+I` | Quick Inbox: type one line into the Inbox group |
 
 To change one, click its box in **Settings → Global hotkeys** and press the new key combination.
-`Backspace` clears it. If another program already uses a combination, Waraqa says so; pick a
+`Backspace` clears it. If another program already uses a combination, Memoa says so; pick a
 different one. When an update adds a new hotkey whose key you already gave another action, the new
 one starts empty, so nothing you chose changes.
 

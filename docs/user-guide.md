@@ -12,8 +12,8 @@ Every feature on one page, in short. For step-by-step help with pictures, start 
 
 - **Notes Manager** opens at start. Closing it hides it to the tray icon by the clock; click
   the icon (or press `Ctrl+Alt+M`) to bring it back. **Double-click** the icon for a new note.
-  **Quit** is in the tray menu. Right-click Waraqa's **taskbar** icon (or its pinned icon) for
-  **New note** and **Find a note**, also when Waraqa isn't running yet.
+  **Quit** is in the tray menu. Right-click Memoa's **taskbar** icon (or its pinned icon) for
+  **New note** and **Find a note**, also when Memoa isn't running yet.
 - **New note:** `Ctrl+Alt+N`, the tray menu, or **+ New note** in the manager (inside a group, the
   note goes into that group). A new note is ready for typing straight away.
 - **New note from the clipboard:** copy some text anywhere (`Ctrl+C`), then press `Ctrl+Alt+V`
@@ -118,7 +118,7 @@ Every feature on one page, in short. For step-by-step help with pictures, start 
   on the left. Line spacing is 1, 1.15, 1.5 (the default) or 2. On Windows they're in the
   right-click text menu; the formatting bar's alignment button (on both Windows and Android) steps
   through the four alignments, and on Android the bar also has a line-spacing box. Both sync with
-  the note. An older copy of Waraqa shows such paragraphs with the default look, and drops the
+  the note. An older copy of Memoa shows such paragraphs with the default look, and drops the
   setting if you edit that paragraph there.
 - **Editing keys like VS Code** (inside a note): `Alt+↑`/`Alt+↓` move the line, `Shift+Alt+↑`/`Shift+Alt+↓`
   duplicate it, `Ctrl+Shift+K` deletes it, `Ctrl+L` selects it, `Ctrl+Enter` / `Ctrl+Shift+Enter` start
@@ -202,7 +202,7 @@ Every feature on one page, in short. For step-by-step help with pictures, start 
   in one. Otherwise it puts all the notes of the group shown on the desktop there, in front of
   other apps (every note, if that's **All notes**), including ones you closed with ✕. With hundreds
   of notes that's hundreds of windows, so working one group at a time is lighter. Notes that open
-  together like this (also when Waraqa starts) don't take the keyboard from the app you're in.
+  together like this (also when Memoa starts) don't take the keyboard from the app you're in.
 - **Next note:** `Ctrl+Alt+G` puts the keyboard in the next note on the desktop (in the order the
   notes were made, back to the first after the last). When no note has focus it starts with the
   first one. Hidden notes are skipped.
@@ -251,7 +251,7 @@ Every feature on one page, in short. For step-by-step help with pictures, start 
   **Archive** in the manager. Rename or delete tags in Settings → Tags.
 - **Backup:** Settings → Backup → **Export backup…** saves everything to one `.json` file;
   **Import backup…** brings notes back from one (it adds and updates, never deletes; your current
-  settings stay as they are). Waraqa also makes a backup by itself once a day and keeps the last
+  settings stay as they are). Memoa also makes a backup by itself once a day and keeps the last
   7 (Settings → Backup shows when and where; untick **Back up automatically** to stop it). To
   restore one, use **Import backup…** and pick it from that folder.
 - **Bring notes from another app** (Settings → Backup). The notes are added as new notes in the
@@ -260,7 +260,7 @@ Every feature on one page, in short. For step-by-step help with pictures, start 
     download and unzip it, then press **Google Keep…** and select all the `.json` files in the
     `Takeout/Keep` folder (`Ctrl+A`). Title, text, checklists, color, pinned, archived and labels
     (as tags) come along; notes in Keep's trash and pictures don't.
-  - **Windows Sticky Notes** (Windows only): press the button; Waraqa reads the notes of the
+  - **Windows Sticky Notes** (Windows only): press the button; Memoa reads the notes of the
     Sticky Notes app built into Windows on this computer. Text and color come along; formatting
     such as bold doesn't.
 - **Version history:** note menu → **Version history** lists earlier versions of the text (one
@@ -272,7 +272,7 @@ Every feature on one page, in short. For step-by-step help with pictures, start 
 - **Pictures:** the picture button in the formatting bar, or right-click in the text →
   **Insert image…**; pasting a picture or dropping an image file on the text works too. Choose a
   **Size** and a **Quality** (the resulting size is shown), then **Insert**. Drag the white square
-  in the picture's corner to resize it. A note holds about 1.5 MB of pictures. Update Waraqa on all
+  in the picture's corner to resize it. A note holds about 1.5 MB of pictures. Update Memoa on all
   your devices first: version 0.1.19 and older show a note with a picture as blank, and typing in
   it there replaces the note.
 - **Links between notes:** type `[[` in a note (or note menu → **Link to a note…**) and pick a
@@ -305,7 +305,7 @@ Every feature on one page, in short. For step-by-step help with pictures, start 
   A quiet check is one tiny request, so even 5 seconds costs little data or battery. A note created on another
   device opens on your desktop by itself, without taking the keyboard, if it belongs to the group
   you're showing (otherwise when you show its group, or when it's moved to the one shown). When
-  another device adds or edits a note and you aren't using Waraqa, a notification says which
+  another device adds or edits a note and you aren't using Memoa, a notification says which
   note and on which device. Turn it off with **Notify me when another device adds or edits a
   note**. On Android it shows when the app is in the background, and even when it's closed: the
   phone syncs about every 15 minutes (Android doesn't allow more often) while it has a network, and
@@ -360,19 +360,19 @@ Every feature on one page, in short. For step-by-step help with pictures, start 
 - **Undo / redo:** the ↶ ↷ buttons at the start of the formatting bar undo and redo changes to
   the text. After moving a note to the trash or archive, an **Undo** button shows at the bottom
   for a few seconds and brings it back.
-- **Share to Waraqa:** in another app (browser, messages, …) choose **Share → Waraqa**: the
+- **Share to Memoa:** in another app (browser, messages, …) choose **Share → Memoa**: the
   shared text becomes a new note and opens for editing. A **picture** works too, one at a time: choose
   its size and quality, then **Insert** makes a new note with it (and any text that came along).
   **Cancel** makes no note.
 - **Home-screen widget** (the phone's version of the desktop's floating notes): touch and hold an
-  empty spot on the home screen → **Widgets** → **Waraqa**, and drag it where you want it.
+  empty spot on the home screen → **Widgets** → **Memoa**, and drag it where you want it.
   It shows the notes of the group you last had open in the app (from **☰**; "all notes" and
   "notes without a group" both show all of them), as a stack of cards. Swipe the top card down for
   the next note or up for the previous one, and tap a card to open it for editing. (Widgets can't be
   swiped sideways: the home screen uses that to change pages.) The small number at the bottom
   says which note you're on, such as 3 / 12, and the badge in the top corner names the group (or
   says **All notes**). **+** in the corner makes a new note in that group. The widget catches up with your changes when you leave the app, and with other devices' changes about every 15 minutes while the app is closed.
-- **Commands on the app icon:** touch and hold the Waraqa icon for **New note** (in the group you
+- **Commands on the app icon:** touch and hold the Memoa icon for **New note** (in the group you
   last had open), **Find a note** and **Reminders**. Drag one to the home screen to keep it as its
   own icon. They show up after you've opened the app once, in the phone's language.
 - **Pictures** work as on Windows: use the picture button in the formatting bar. Tap a picture to

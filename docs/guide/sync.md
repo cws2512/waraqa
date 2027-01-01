@@ -16,8 +16,8 @@ Keep the same notes on your PC and your phone, through your own Google Drive.
 
 ## How it works
 
-Waraqa keeps your notes in a hidden folder in **your own** Google Drive. There's no Waraqa server
-and no account to create: each device signs in with the same Google account. Waraqa can only see
+Memoa keeps your notes in a hidden folder in **your own** Google Drive. There's no Memoa server
+and no account to create: each device signs in with the same Google account. Memoa can only see
 its own hidden folder, not your other files.
 
 Each device keeps a full copy of your notes, so everything works offline. Changes go up and come
@@ -25,7 +25,7 @@ down by themselves whenever there's a connection.
 
 {: .note }
 > The first time, Google may warn that it hasn't verified the app: choose **Advanced → Go to
-> Waraqa**. Everything except sync works without signing in.
+> Memoa**. Everything except sync works without signing in.
 
 ## Turn it on
 
@@ -33,14 +33,14 @@ On **each** device:
 
 1. Open **Settings → Google Drive sync** and click **Sign in with Google**.
 2. Your browser opens. Choose your Google account and allow access.
-3. Come back to Waraqa. Your notes start syncing.
+3. Come back to Memoa. Your notes start syncing.
 
 ![The Google Drive sync section of Settings with the Sign in with Google button](../assets/screenshots/sync-sign-in.jpg)
 
 Settings and note templates your account already has replace the ones on a device that joins it. To
 keep a device's own templates, first export a backup there (**Settings → Backup**).
 
-Use the same Google account on every device. To add a new device later, just install Waraqa there
+Use the same Google account on every device. To add a new device later, just install Memoa there
 and sign in.
 
 ## What syncs and what doesn't
@@ -57,11 +57,11 @@ So you can arrange your notes differently on each computer.
 ## When it syncs
 
 - A moment after each change you make.
-- Every 10 seconds while Waraqa is open (change it under **Check for changes every**, from 5
+- Every 10 seconds while Memoa is open (change it under **Check for changes every**, from 5
   seconds to 5 minutes; a quiet check is tiny).
 - Every 3 seconds for two minutes after an edit on any of your devices, so changes follow each other
   quickly. If you chose to check less than once a minute, that stays as it is.
-- When you click back into Waraqa after being away.
+- When you click back into Memoa after being away.
 - Right away with tray menu → **Sync now**. On Android, pull the note list down.
 - When you **Quit**: the last edits go up first, which can take a few seconds.
 
@@ -70,7 +70,7 @@ device couldn't reach Google Drive yet; they go up on their own once it can.
 
 A note made on another device opens on your desktop by itself, without taking the keyboard from what
 you're doing, if it belongs to the group you're showing. If it's in another group, it opens when you
-show that group or when the note is moved to the one you're showing. When another device changes a note while you aren't using Waraqa, a notification says
+show that group or when the note is moved to the one you're showing. When another device changes a note while you aren't using Memoa, a notification says
 which note and where. Turn that off with **Notify me when another device adds or edits a note**.
 
 ## Your devices
@@ -81,7 +81,7 @@ tell them apart.
 
 ## When a note was edited in two places
 
-If you change the same note on two devices before they sync, Waraqa keeps both. The note shows a
+If you change the same note on two devices before they sync, Memoa keeps both. The note shows a
 banner saying on which device and when the other version was written. **Show other version** marks
 the lines that differ (**−** only in the current text, **+** only in the other version); pick the one
 to keep. The note's version history still has earlier versions.
@@ -109,5 +109,5 @@ uploaded before you turned encryption on are cleared over time, as the usual cle
 ## Sign out
 
 **Settings → Google Drive sync → Sign out** stops syncing on this device. Your notes stay on the
-device. You can also remove Waraqa's access in your Google account settings, under third-party
+device. You can also remove Memoa's access in your Google account settings, under third-party
 apps.

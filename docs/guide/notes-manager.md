@@ -16,7 +16,7 @@ Every note as a card: groups, tags, search, archive and trash.
 
 ![The Notes Manager: groups in the sidebar, search and filters above colored note cards](../assets/screenshots/manager.jpg)
 
-Open it from the tray icon or with `Ctrl+Alt+M`. Closing it only hides it; Waraqa keeps running in
+Open it from the tray icon or with `Ctrl+Alt+M`. Closing it only hides it; Memoa keeps running in
 the tray.
 
 ## Cards
@@ -110,7 +110,7 @@ Write `!word` to leave out notes with that word. The list on the right picks how
 - **Archive** (`Alt+Shift+A`) takes a note off the desktop and out of the list without deleting
   it. Find it under **Archive** in the sidebar, where **Unarchive** brings it back.
 - **Move to trash** (`Alt+Shift+Delete`) moves a note to **Trash**. The ↺ icon there restores it.
-- **Delete forever** and **Empty trash** can't be undone, so Waraqa asks first and says exactly
+- **Delete forever** and **Empty trash** can't be undone, so Memoa asks first and says exactly
   what will go. Nothing is deleted until you press the red button.
 
 {: .tip }

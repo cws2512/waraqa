@@ -16,7 +16,7 @@ Keep copies of your notes, bring notes in from other apps, and go back to earlie
 
 ## Automatic backups
 
-Waraqa makes a backup file by itself once a day and keeps the last 7. **Settings → Backup** shows
+Memoa makes a backup file by itself once a day and keeps the last 7. **Settings → Backup** shows
 when the last one was made and in which folder. Untick **Back up automatically** to stop it.
 
 ## Make or restore a backup
@@ -39,7 +39,7 @@ On Android you choose where the file goes, for example Downloads or Google Drive
   download and unzip it. Then press **Google Keep…** and select all the `.json` files in the
   `Takeout/Keep` folder (`Ctrl+A`). Titles, text, checklists, colors, pins, archived notes and
   labels (as tags) come along; pictures and Keep's trash don't.
-- **Windows Sticky Notes** (Windows only): press the button, and Waraqa reads the notes of the
+- **Windows Sticky Notes** (Windows only): press the button, and Memoa reads the notes of the
   Sticky Notes app built into Windows. Text and color come along; formatting doesn't.
 
 Imported notes are added to the Notes Manager (not opened on the desktop). Importing the same
@@ -47,7 +47,7 @@ notes twice adds nothing.
 
 ## Version history
 
-Waraqa keeps earlier versions of each note's text: one when you start editing after a pause (at
+Memoa keeps earlier versions of each note's text: one when you start editing after a pause (at
 most every 10 minutes), and one for each edit that arrives from another device.
 
 Open them with **☰ → Group, tags, reminder… → Version history**. **Restore** brings a version

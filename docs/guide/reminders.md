@@ -42,7 +42,7 @@ Its sound is in [Settings](settings.md) → **Reminder sound** (or Silent, or yo
 - **Snooze…** waits 5, 10 or 30 minutes, 1 hour, or until 9:00 tomorrow, then reminds you again.
 - **Done** closes the reminder. A repeating reminder moves on to its next date instead.
 
-Waraqa has to be running to remind you, so leave it in the tray, or tick **Start with Windows** in
+Memoa has to be running to remind you, so leave it in the tray, or tick **Start with Windows** in
 [Settings](settings.md).
 
 ## On your phone too

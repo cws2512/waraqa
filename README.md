@@ -14,8 +14,13 @@ Windows 바탕화면에 떠 있는 포스트잇 메모를, 내 Google Drive를 �
 > Memoa는 [aaltatan/waraqa](https://github.com/aaltatan/waraqa)(MIT 라이선스)의 포크입니다.
 > 원작의 MIT 저작권·허가 고지는 [LICENSE](LICENSE)에 그대로 유지합니다.
 
-<!-- 스크린샷 자리: 합성 데모 데이터로만 찍어 docs/assets/screenshots/demo-desktop.png, demo-manager.png,
-demo-android.png 에 넣은 뒤 아래 표를 켭니다 (실제 메모·계정·이메일 금지).
+### 스크린샷 안내
+스크린샷은 아직 없습니다. 넣을 때는 **합성 데모 데이터로만**(실제 메모·계정·이메일·이름 금지) 찍어
+`docs/assets/screenshots/`에 `demo-desktop.png`(바탕화면 메모 3~4개, 제목 우클릭 상자 하나),
+`demo-manager.png`(그룹 트리가 보이는 Notes Manager), `demo-android.png`(Android 목록)로 저장한 뒤,
+이 README 소스의 주석 속 표를 켜면 됩니다. 폭은 1280px 정도, PNG로 저장해 주세요.
+
+<!-- 스크린샷 표: 위 파일 3개를 넣은 뒤 주석을 풉니다.
 | Windows 바탕화면 | Notes Manager | Android |
 |---|---|---|
 | ![](docs/assets/screenshots/demo-desktop.png) | ![](docs/assets/screenshots/demo-manager.png) | ![](docs/assets/screenshots/demo-android.png) |
@@ -26,6 +31,10 @@ demo-android.png 에 넣은 뒤 아래 표를 켭니다 (실제 메모·계정·
 - **전역 단축키**: Memoa 기본 세트 또는 에스메모 스타일 세트 중 선택, 키는 모두 바꿀 수 있음.
 - **빠른 Inbox** (1.1): `Ctrl+Alt+I` → 한 줄 입력 → Enter로 지정한 Inbox 그룹에 바로 저장. 클립보드는 읽지 않습니다.
 - **창 격자 정렬 + 되돌리기** (1.1): 트레이 → 열린 창 → 격자 정렬. 지금 보이는 메모만, 마우스가 있는 모니터에서 정렬하고, 한 번에 원래 자리로 되돌릴 수 있습니다.
+- **제목 우클릭 상자** (2.0): 제목줄을 우클릭하면 바로 아래에 제목 입력칸(Enter 저장 · Esc 취소, 한글 조합 중에도 안전)과 색상 팔레트가 열립니다. 하단 서식 막대의 색상 버튼은 Windows에서 빠졌습니다.
+- **오른쪽 끝 접힘 메모** (2.0): 화면 오른쪽 끝에서 접어 둔 메모를 펼치면 화면 안쪽으로 들어오고, 다시 접으면 오른쪽 끝으로 돌아갑니다(모니터 여러 대·배율 지원).
+- **더 선명한 메모 색** (2.0): 기본 팔레트를 한 단계 진하게(색 이름은 그대로, 글자 대비 9.8:1 이상).
+- **그룹 안의 그룹** (2.0): 하위 그룹을 만들고 접기·펼치기(Notes Manager, Android). 기존 그룹·백업·동기화와 호환.
 - **Android**: 색 카드 목록, 전체 화면 편집기, 홈 화면 위젯, 다른 앱에서 공유 → Memoa.
 - **어디서나**: 서식 있는 글, 체크리스트, 표(합계), 그림, 그룹·태그·보관·휴지통, 미리 알림, 버전 기록, 한국어 업무 템플릿.
 
@@ -34,7 +43,7 @@ demo-android.png 에 넣은 뒤 아래 표를 켭니다 (실제 메모·계정·
 - 한국어 UI와 한국어 업무 템플릿, 에스메모 스타일 단축키 프리셋, 최근 메모(`Ctrl+Alt+O`).
 - 더 얇은 메모 제목줄, 제목줄에서 이름·색 바꾸기, Esc로 접기, 옆에 새 메모 만들기, 표 버튼, 바깥 링크 열기.
 - Android 흰 종이 배경과 카드 색 띠, 트레이의 열린 창 일괄 제어.
-- 자세한 내역은 [CHANGELOG.md](CHANGELOG.md).
+- 자세한 내역은 [CHANGELOG.md](CHANGELOG.md). 내 AI 비서가 메모를 읽고 고치는 인터페이스 설계는 [docs/ai-interface.md](docs/ai-interface.md), 저장소 이름 변경 준비는 [docs/memoa-rebrand-checklist.md](docs/memoa-rebrand-checklist.md).
 
 ### 설치와 업데이트
 **Windows 10/11**
@@ -81,8 +90,14 @@ Google Drive. No server to run, fully offline-capable, in Korean, English and Ar
 > Memoa is a fork of [aaltatan/waraqa](https://github.com/aaltatan/waraqa) (MIT). The original
 > project's MIT copyright and permission notice stays in [LICENSE](LICENSE).
 
-<!-- Screenshot slots: take them with synthetic demo data only (no real notes, accounts or email),
-save them as docs/assets/screenshots/demo-desktop.png, demo-manager.png and demo-android.png, then turn this table on.
+### Screenshots
+There are no screenshots yet. When adding them, use **synthetic demo data only** (no real notes,
+accounts, email or names), save them in `docs/assets/screenshots/` as `demo-desktop.png` (3 or 4
+desktop notes and one open title box), `demo-manager.png` (the Notes Manager with a group tree) and
+`demo-android.png` (the Android list), about 1280 px wide, as PNG, then turn on the table hidden in
+this README's source.
+
+<!-- Screenshot table: turn it on once the three files above exist.
 | Windows desktop | Notes Manager | Android |
 |---|---|---|
 | ![](docs/assets/screenshots/demo-desktop.png) | ![](docs/assets/screenshots/demo-manager.png) | ![](docs/assets/screenshots/demo-android.png) |
@@ -93,6 +108,10 @@ save them as docs/assets/screenshots/demo-desktop.png, demo-manager.png and demo
 - **Global hotkeys**: Memoa's own set or an SMemo-style set, every key changeable.
 - **Quick Inbox** (1.1): `Ctrl+Alt+I`, type a line, Enter saves it to your chosen Inbox group. It never reads the clipboard.
 - **Grid arrangement with Undo** (1.1): Tray → Open windows → Arrange in a grid. Only the notes shown on the screen under the mouse move, and one click puts them back.
+- **Title box** (2.0): right-click a note's title bar for the title itself (Enter saves, Esc cancels, safe while typing Korean) and its colors, right under the title bar. Windows' formatting bar no longer has a color button.
+- **Right-edge roll-up** (2.0): a note rolled up at the screen's right edge unrolls inside the screen and rolls back to the edge (any monitor, any scaling).
+- **More vivid colors** (2.0): the preset palette is one step stronger (same color names, dark text at 9.8:1 or more).
+- **Groups inside groups** (2.0): subgroups that fold and unfold, in the Notes Manager and on Android; existing groups, backups and sync stay compatible.
 - **Android**: colored cards, a full-screen editor, a home-screen widget and Share → Memoa.
 - **Everywhere**: rich text, checklists, tables with sums, pictures, groups, tags, archive, trash, reminders, version history.
 
@@ -101,7 +120,7 @@ save them as docs/assets/screenshots/demo-desktop.png, demo-manager.png and demo
 - Korean UI and Korean work templates, an SMemo-style hotkey preset, Recent notes (`Ctrl+Alt+O`).
 - A slimmer title bar with rename and color, Esc to roll up, new note beside the current one, a table button, external links.
 - Android white paper and card stripe, tray commands for all open windows.
-- Full list: [CHANGELOG.md](CHANGELOG.md).
+- Full list: [CHANGELOG.md](CHANGELOG.md). The design for letting your own AI assistant read and edit notes is in [docs/ai-interface.md](docs/ai-interface.md); getting ready to rename the repository is in [docs/memoa-rebrand-checklist.md](docs/memoa-rebrand-checklist.md).
 
 ### Install and update
 **Windows 10/11**: download `Waraqa_x.y.z_x64-setup.exe` from [Releases](https://github.com/cws2512/waraqa/releases/latest) and run it (SmartScreen: *More info → Run anyway*). To update, run the newer installer; notes and settings are kept. There is no auto-update yet.

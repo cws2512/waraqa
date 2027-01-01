@@ -97,11 +97,11 @@ colors live in this box. `Ctrl+Z` undoes a color change like any other change.
   screen under the mouse in a tidy grid inside the screen's free area (the taskbar stays clear). Each
   note keeps its size unless it's too big for its place. Rolled-up notes, dots, hidden and closed
   notes and notes on other screens stay where they are. If some notes don't fit, they stay put and
-  Waraqa says how many.
+  Memoa says how many.
 - **Undo grid arrangement** in the same menu puts those notes back where they were before the last
   arrangement, even after a restart or after you moved them by hand. A note you closed in between
   goes back to its old place the next time it opens. Only the last arrangement can be undone.
-- Right-click Waraqa's icon on the **taskbar** for **New note** and **Find a note**.
+- Right-click Memoa's icon on the **taskbar** for **New note** and **Find a note**.
 
 {: .tip }
 With many notes, use [groups](notes-manager.md#groups): the desktop shows one group at a time.

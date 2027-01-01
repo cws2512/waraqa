@@ -6,7 +6,7 @@ nav_order: 2
 # Getting started
 {: .no_toc }
 
-Install Waraqa, write your first note, and learn the parts of the window.
+Install Memoa, write your first note, and learn the parts of the window.
 {: .fs-6 .fw-300 }
 
 1. TOC
@@ -21,7 +21,7 @@ Install Waraqa, write your first note, and learn the parts of the window.
 2. Run the file. Windows may show **"Windows protected your PC"**, because the installer isn't
    signed with a paid certificate. Click **More info**, then **Run anyway**
    ([why](../code-signing.md)).
-3. Follow the installer. Waraqa starts when it's done.
+3. Follow the installer. Memoa starts when it's done.
 
 Prefer the command line? Run `winget install aaltatan.Waraqa` in PowerShell. It skips the warning
 (once the winget listing is approved).
@@ -34,13 +34,13 @@ To update later, download and run the newer installer; your notes stay.
    page and download `Waraqa_<version>.apk`.
 2. Open the downloaded file. The first time, Android asks to allow installing apps from your
    browser or file manager: allow it, go back, and tap **Install**.
-3. Open Waraqa from your app list.
+3. Open Memoa from your app list.
 
-The Android app is described in [Waraqa on Android](android.md).
+The Android app is described in [Memoa on Android](android.md).
 
 ## Your first note
 
-When Waraqa starts, the **Notes Manager** opens. Click **+ New note**, or press `Ctrl+Alt+N`
+When Memoa starts, the **Notes Manager** opens. Click **+ New note**, or press `Ctrl+Alt+N`
 anywhere in Windows. A new note appears on the desktop, ready for typing. There's no Save button:
 everything you type is kept straight away.
 
@@ -59,7 +59,7 @@ The parts of a note:
 
 ## The Notes Manager and the tray icon
 
-The Notes Manager lists all your notes. Closing its window doesn't quit Waraqa: it keeps running
+The Notes Manager lists all your notes. Closing its window doesn't quit Memoa: it keeps running
 as an icon in the system tray, by the clock, so your notes stay on the desktop.
 
 - **Click** the tray icon (or press `Ctrl+Alt+M`) to open the Notes Manager again.
