@@ -9,10 +9,11 @@ import { isMobile } from "../../lib/platform";
 import { createEngine } from "../../sync/engine";
 import { googleDriveTransport } from "../../sync/transport/gdrive";
 import type { DeviceStatus } from "../../sync/files";
-import { nextDelay, pollDelay } from "../../sync/transport/transport";
+import { Interrupted, nextDelay, pollDelay } from "../../sync/transport/transport";
 import { useSettings } from "../settings/settings";
 import { accessToken, isSignedIn } from "./account";
 import { driveFetch } from "./driveFetch";
+import { TOKEN_RETRY_MS, shouldInterrupt } from "./resume";
 import { deviceId, newestHlc, saveDeviceNames, sqliteStore } from "./store";
 
 // The one sync loop on this device: in the manager window on Windows, in the app's only window on Android.
@@ -24,6 +25,8 @@ export type SyncStatus = {
   error: string | null;
   /** This device's clock is more than 2 minutes off Google's. */
   clockOff: boolean;
+  /** When the round that is running started (the Android sync line says when one takes long); null between rounds. */
+  roundStartedAt: number | null;
 };
 
 export const useSyncStatus = create<SyncStatus>(() => ({
@@ -31,7 +34,27 @@ export const useSyncStatus = create<SyncStatus>(() => ({
   lastSyncAt: null,
   error: null,
   clockOff: false,
+  roundStartedAt: null,
 }));
+
+/**
+ * Getting the access token failed for another reason than being signed out: Google couldn't be
+ * reached yet (a phone just woke up), or Android's key store answered late. Tried again once at once.
+ */
+class TokenFailed extends Error {}
+
+/** The messages that wait for the user; everything else is worth trying again. */
+const WAITS_FOR_USER = ["signed_out", "not_configured", "locked"];
+
+async function token(force: boolean) {
+  try {
+    return await accessToken(force);
+  } catch (e) {
+    const message = String(e);
+
+    throw WAITS_FOR_USER.includes(message) ? new Error(message) : new TokenFailed(message);
+  }
+}
 
 /** When a note was last edited, here or (as far as this device knows) on another device. */
 let lastActivity = -Infinity;
@@ -53,6 +76,12 @@ let running = false;
 let again = false;
 
 let failures = 0;
+
+/** The quick retry after a failed token refresh was used up (reset by a round that goes through). */
+let tokenRetried = false;
+
+/** When the app last went to the background (Android); see resumeSync. */
+let hiddenAt = -Infinity;
 
 /** The device names last saved for the conflict banner, as JSON. */
 let savedNames = "";
@@ -129,7 +158,7 @@ async function run() {
 
   running = true;
 
-  useSyncStatus.setState({ state: "syncing" });
+  useSyncStatus.setState({ state: "syncing", roundStartedAt: Date.now() });
 
   let next: number;
 
@@ -141,6 +170,8 @@ async function run() {
   try {
     if (!(await takeTurn())) {
       running = false;
+
+      useSyncStatus.setState({ roundStartedAt: null });
 
       schedule(BUSY_MS);
 
@@ -167,6 +198,8 @@ async function run() {
 
     failures = 0;
 
+    tokenRetried = false;
+
     next = pollMs();
 
     useSyncStatus.setState({ state: "idle", lastSyncAt: Date.now(), error: null });
@@ -177,7 +210,7 @@ async function run() {
     const message = e instanceof Error ? e.message : String(e);
 
     // Waits for the user: signing in again, setting up the app, or the encryption passphrase.
-    if (message === "signed_out" || message === "not_configured" || message === "locked") {
+    if (WAITS_FOR_USER.includes(message)) {
       stop();
 
       useSyncStatus.setState({ state: "off", error: message });
@@ -187,12 +220,25 @@ async function run() {
       return;
     }
 
-    failures++;
+    if (e instanceof Interrupted) {
+      // Cut short on purpose (resumeSync): not a failure, and the next round starts at once.
+      next = 0;
+    } else if (e instanceof TokenFailed && !tokenRetried) {
+      // Waking phones often can't reach Google for the first second or two: one quick retry
+      // before the usual back-off.
+      tokenRetried = true;
 
-    // Offline or failing: back off to at most 5 minutes.
-    next = nextDelay(e, failures);
+      next = TOKEN_RETRY_MS;
 
-    useSyncStatus.setState({ state: "error", error: message });
+      useSyncStatus.setState({ state: "error", error: message });
+    } else {
+      failures++;
+
+      // Offline or failing: back off to at most 5 minutes.
+      next = nextDelay(e, failures);
+
+      useSyncStatus.setState({ state: "error", error: message });
+    }
 
     // The details (Drive's reply, the network error) go to the log only.
     const cause = e instanceof Error && e.cause !== undefined ? `: ${String(e.cause)}` : "";
@@ -200,11 +246,13 @@ async function run() {
     void logError(`Sync failed: ${message}${cause}`);
   } finally {
     if (isMobile) {
-      await invoke("sync_end");
+      await endTurn();
     }
   }
 
   running = false;
+
+  useSyncStatus.setState({ roundStartedAt: null });
 
   if (again) {
     again = false;
@@ -213,6 +261,18 @@ async function run() {
   }
 
   schedule(next);
+}
+
+/**
+ * Gives Android's background sync its turn back. Never throws: a failure here used to leave `running`
+ * set for good, and no round ever started again until the app was restarted (Memoa 2.0.4).
+ */
+async function endTurn() {
+  try {
+    await invoke("sync_end");
+  } catch (e) {
+    void logError(`Sync: could not end the turn: ${String(e)}`);
+  }
 }
 
 async function connect() {
@@ -234,7 +294,7 @@ async function connect() {
   return createEngine({
     transport: googleDriveTransport({
       fetch: driveFetch,
-      token: accessToken,
+      token,
       onSkew: (ms) => {
         const off = Math.abs(ms) > 2 * 60_000;
 
@@ -261,7 +321,7 @@ export async function startSync() {
   engine = await connect();
 
   // Back online: sync now instead of waiting out the backoff. (The same listener is only added once.)
-  window.addEventListener("online", syncNow);
+  window.addEventListener("online", resumeSync);
 
   schedule(0);
 }
@@ -284,7 +344,7 @@ export function stop() {
 
   engine = null;
 
-  useSyncStatus.setState({ state: "off" });
+  useSyncStatus.setState({ state: "off", roundStartedAt: null });
 }
 
 function request(ms: number) {
@@ -316,6 +376,31 @@ export function syncNow() {
   dirty = true;
 
   request(0);
+}
+
+/** The app went to the background (Android), so a round in flight may be left on a dead connection. */
+export function noteHidden() {
+  hiddenAt = Date.now();
+}
+
+/**
+ * The user is back (Android: the app came to the front, the phone woke up, the network returned):
+ * forget the back-off, cut short a round that is stuck on a connection that died meanwhile, and sync
+ * now. Before Memoa 2.0.4 a phone could show old notes for minutes here: the round in flight waited
+ * out its time limit, and after it the back-off from failures while waking up.
+ */
+export function resumeSync() {
+  failures = 0;
+
+  tokenRetried = false;
+
+  const { roundStartedAt } = useSyncStatus.getState();
+
+  if (running && shouldInterrupt({ startedAt: roundStartedAt, hiddenAt, now: Date.now() })) {
+    void invoke("drive_interrupt").catch((e: unknown) => logError(`Sync: could not interrupt: ${String(e)}`));
+  }
+
+  syncNow();
 }
 
 /** A window got focus: the user is back, so sync unless that happened moments ago (clicking between notes). */

@@ -46,6 +46,16 @@ export class TimedOut extends Error {
   }
 }
 
+/**
+ * The app cut the request short on purpose (Android, back from the background: the request had
+ * been waiting on a connection that died while the phone slept). Not a failure: the round runs again at once.
+ */
+export class Interrupted extends Error {
+  constructor() {
+    super("interrupted");
+  }
+}
+
 /** The wait after a first failed round; it doubles from there. */
 const FIRST_RETRY_MS = 3_000;
 

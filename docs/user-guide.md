@@ -337,6 +337,16 @@ Every feature on one page, in short. For step-by-step help with pictures, start 
   passphrase, and Google Drive only gets scrambled notes. On each other device, type the same
   passphrase once (until then it shows "locked" and doesn't sync). A forgotten passphrase can't
   be recovered. What Google can still see: [ADR 0012](decisions/0012-e2ee.md).
+- **AI mirror folder (on by default):** Settings → Google Drive sync → **Mirror my notes to a Google
+  Drive folder** keeps a read-only copy (`notes.json` and `README.txt`) in the `Memoa_AI_Bridge`
+  folder of your Drive, for a cloud AI assistant to read when you ask. No trash, no notes kept on one
+  device only, no pictures. Untick it to stop uploads at once (sync isn't affected); then **Remove
+  the folder from Drive** moves it to Drive's trash. The first time, **Sign in again to allow** gives
+  Memoa access to files it made itself (`drive.file`) and nothing else. With encryption on, nothing
+  goes up until you choose **Mirror in plain text anyway**. More in [Sync](guide/sync.md).
+- **AI assistant on this PC (off by default):** Settings → **AI assistant on this PC** lets a program
+  on this PC read and change notes over `http://127.0.0.1:<port>/v1/request` with a token (**Copy**,
+  **Copy token**, **Make a new token**). See [AI interface](ai-interface.md).
 
 ## Using the app (Android 7.0 or newer)
 
@@ -353,6 +363,9 @@ Every feature on one page, in short. For step-by-step help with pictures, start 
   **Reminders** (by date, as on Windows), Trash and Settings (sign in with Google there to sync).
 - **Sync now:** pull the note list down from the top; a spinner turns until the sync is done.
   Without internet the menu says it can't reach Google Drive and tries again by itself.
+- Coming back to the app syncs at once, even if a sync was stuck while the phone slept. A thin line
+  under the top bar shows when a sync takes long, didn't go through, or was a few minutes ago: tap it
+  to sync now.
 - In a note, tap the title to rename it. **⋮** at the top has group, tags, reminder, pin,
   **lock** (the note can't be changed until you unlock it, also with the 🔒 at the top), **has
   placeholders** and **fill in and copy** (as on Windows, with **Share…** next to Copy), **insert

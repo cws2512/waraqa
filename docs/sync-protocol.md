@@ -20,8 +20,10 @@ them. So two devices can never overwrite each other, and no locking or server is
   (Google requires its "client secret", which can't be secret in an installed app); Android an
   *Android* client. The IDs are read at build time from the git-ignored `src-tauri/.env` (setup: `docs/google-drive-setup.md`).
 - Permissions: `drive.appdata` (plus `openid email` to show who is signed in), with
-  `access_type=offline` so Google returns a refresh token. The app can see only its own hidden
-  folder, never the user's other files.
+  `access_type=offline` so Google returns a refresh token, and `include_granted_scopes=true`. Sync
+  sees only its own hidden folder, never the user's other files. Since Memoa 2.0.4 the sign-in also
+  asks for `drive.file` (files the app made itself) for the AI mirror folder, which sync never
+  uses: without it sync works as before.
 - Windows: open the system browser, catch the reply on a `http://127.0.0.1:<port>` loopback
   redirect. Android: a custom-scheme redirect (`com.waraqa.app:/oauth2redirect`) caught by a deep
   link.

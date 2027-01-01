@@ -21,6 +21,10 @@ If you choose **Sign in with Google**, Waraqa asks Google for:
 
 - **`drive.appdata`**: a hidden folder in your own Google Drive that only Waraqa can see. Waraqa
   can't see or open any other file in your Drive.
+- **`drive.file`** (Memoa 2.0.4): only files and folders the app made itself. Memoa uses it for the
+  optional **AI mirror folder** (`Memoa_AI_Bridge`, Settings → Google Drive sync), a plain-text copy
+  of your notes in your own Drive for an AI assistant you choose to let read it. Turning the mirror
+  off stops it; it can't see any other file in your Drive.
 - **`openid` and `email`**: your email address, shown in Settings so you know which account is
   signed in.
 

@@ -2,9 +2,10 @@ import { z } from "zod";
 
 /**
  * "My AI can read and edit my notes" (Memoa 2.0, docs/ai-interface.md): the request format and the
- * safety rules, as pure functions. Nothing here listens on a port or reads files yet: the transport
- * (a 127.0.0.1-only endpoint on Windows) is the next step. Whatever carries requests later must go
- * through `planRequest`, so the rules hold however a request arrives.
+ * safety rules, as pure functions. Since Memoa 2.0.4 the Windows app carries requests over a
+ * 127.0.0.1-only endpoint (src-tauri/src/ai.rs checks the address, Host and token; bridge.ts applies
+ * the plan). Whatever carries requests must go through `planRequest`, so the rules hold however a
+ * request arrives.
  *
  * Rules: off until the user turns it on; loopback only; every request carries a token, compared in
  * constant time and never written to a log; notes kept on this device only are invisible; locked
@@ -101,6 +102,41 @@ export type NoteFacts = {
 };
 
 export type AiError = "disabled" | "invalid" | "not_found" | "locked" | "conflict" | "empty";
+
+/** The endpoint's one route (src-tauri/src/ai.rs PATH): `POST` a JSON `AiRequest` there. */
+export const AI_PATH = "/v1/request";
+
+/**
+ * The HTTP status of each error. ai.rs answers the ones Rust decides itself in the same
+ * `{ ok: false, error }` shape: unauthorized 401, forbidden 403 (a web page or a foreign Host),
+ * no_route 404, method_not_allowed 405, too_large 413, busy 503.
+ */
+export const AI_STATUS: Record<AiError, number> = {
+  disabled: 403,
+  invalid: 400,
+  not_found: 404,
+  locked: 423,
+  conflict: 409,
+  empty: 422,
+};
+
+/** What the app did, in the answer's terms. */
+export type AiOutcome =
+  { ok: true; notes: AiNote[] } | { ok: true; note: AiNote } | { ok: true } | { ok: false; error: AiError };
+
+/** The HTTP answer for an outcome: `{ ok: true, notes | note }` or `{ ok: false, error }`. */
+export function aiReply(outcome: AiOutcome): { status: number; body: string } {
+  return { status: outcome.ok ? 200 : AI_STATUS[outcome.error], body: JSON.stringify(outcome) };
+}
+
+/** The request body as it arrived: JSON, or `invalid` (planRequest then refuses it). */
+export function parseBody(body: string): unknown {
+  try {
+    return JSON.parse(body) as unknown;
+  } catch {
+    return undefined;
+  }
+}
 
 /** What a valid request asks the app to do; the app does it with its usual functions (undo, sync). */
 export type AiAction =

@@ -24,6 +24,10 @@ struct Turn {
     holder: Option<Holder>,
     /// The background synced since the app's last round: what the app holds in memory is outdated.
     app_stale: bool,
+    /// The app came to the front while the background had its turn: the background stops at its next
+    /// command, so the app doesn't wait out a slow background round (up to 9 minutes) with old notes
+    /// on screen (Memoa 2.0.4).
+    app_waiting: bool,
 }
 
 #[cfg(target_os = "android")]
@@ -31,7 +35,7 @@ static TURN: std::sync::Mutex<Turn> = std::sync::Mutex::new(Turn::new());
 
 impl Turn {
     const fn new() -> Self {
-        Turn { holder: None, app_stale: false }
+        Turn { holder: None, app_stale: false, app_waiting: false }
     }
 
     fn begin_background(&mut self) -> bool {
@@ -43,12 +47,16 @@ impl Turn {
 
         self.app_stale = true;
 
+        self.app_waiting = false;
+
         true
     }
 
     /// "go", "stale" (go, but read everything again first) or "busy" (try again soon).
     fn begin_app(&mut self) -> &'static str {
         if self.holder == Some(Holder::Background) {
+            self.app_waiting = true;
+
             return "busy";
         }
 
@@ -60,7 +68,16 @@ impl Turn {
     fn end(&mut self, who: Holder) {
         if self.holder == Some(who) {
             self.holder = None;
+
+            if who == Holder::Background {
+                self.app_waiting = false;
+            }
         }
+    }
+
+    /// The background should stop now: the app is waiting for its turn.
+    fn background_should_yield(&self) -> bool {
+        self.holder == Some(Holder::Background) && self.app_waiting
     }
 }
 
@@ -302,6 +319,12 @@ mod android {
 
             let args: String = env.get_string(&args).map_err(|e| e.to_string())?.into();
 
+            // The app is open and waiting: this round fails here (harmless, a round can always be
+            // redone), the page ends and the app gets its turn.
+            if TURN.lock().unwrap().background_should_yield() {
+                return Err("the app is open".into());
+            }
+
             let mut session = SESSION.lock().map_err(|e| e.to_string())?;
 
             block_on(session.as_mut().ok_or("the background sync has ended")?.invoke(&cmd, &args))
@@ -385,6 +408,33 @@ mod tests {
         assert_eq!(turn.begin_app(), "stale");
 
         assert_eq!(turn.begin_app(), "go");
+    }
+
+    #[test]
+    fn the_background_yields_once_the_app_waits() {
+        let mut turn = Turn::new();
+
+        assert!(turn.begin_background());
+
+        assert!(!turn.background_should_yield());
+
+        // The app came back and asked for its turn.
+        assert_eq!(turn.begin_app(), "busy");
+
+        assert!(turn.background_should_yield());
+
+        turn.end(Holder::Background);
+
+        assert!(!turn.background_should_yield());
+
+        assert_eq!(turn.begin_app(), "stale");
+
+        turn.end(Holder::App);
+
+        // The next background round starts fresh.
+        assert!(turn.begin_background());
+
+        assert!(!turn.background_should_yield());
     }
 
     /// A database file at `version`, with a table like the app's.

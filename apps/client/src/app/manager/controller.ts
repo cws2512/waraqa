@@ -2,6 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { z } from "zod";
+import { error as logError } from "@tauri-apps/plugin-log";
+import { applyAiInterface } from "../../features/ai/bridge";
+import { startMirror } from "../../features/ai/mirrorRun";
 import * as desktop from "../../features/desktop/desktop";
 import { applyHotkeys } from "../../features/desktop/hotkeys";
 import { listenForInbox, openInbox } from "../../features/inbox/capture";
@@ -172,6 +175,18 @@ export async function startDesktop() {
   // Quick Inbox: the window sends the line, the manager saves it.
   await listenForInbox();
 
+  // The AI interface on 127.0.0.1, if it was left on (Settings → This computer).
+  // Only turning it on or off restarts it: the port it picked is saved back into the same setting.
+  let aiApplied = useSettings.getState().device.aiInterface.enabled;
+
+  const applyAi = () =>
+    void applyAiInterface().catch((e: unknown) => logError(`AI interface could not start: ${String(e)}`));
+
+  applyAi();
+
+  // The Drive mirror folder for outside AIs (Settings → Google Drive sync), beside sync.
+  await startMirror();
+
   runJump(await invoke<string | null>("take_launch"));
 
   await listen<string>(desktop.LOCATE, (e) => {
@@ -194,6 +209,14 @@ export async function startDesktop() {
         void applyDeviceHotkeys();
 
         reschedule();
+
+        const ai = useSettings.getState().device.aiInterface.enabled;
+
+        if (ai !== aiApplied) {
+          aiApplied = ai;
+
+          applyAi();
+        }
       });
     }
 

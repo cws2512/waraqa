@@ -2,7 +2,11 @@
 //! its connection stays open between requests: opening a new one takes several round trips, which on
 //! slow mobile internet cost more than the request itself.
 
+use std::future::{Future, poll_fn};
+use std::pin::pin;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::task::{Poll, Waker};
 use std::time::Duration;
 
 use serde::Serialize;
@@ -26,9 +30,69 @@ const PINGED_MAX_BYTES: usize = 100_000;
 /// driveFetch.ts tells this from a lost network.
 const TIMEOUT: &str = "timeout";
 
-/// The client requests share; None until the first one, and after a failure.
+/// driveFetch.ts: the app cut the request short (`drive_interrupt`), not a network problem.
+const INTERRUPTED: &str = "interrupted";
+
 #[derive(Default)]
-pub struct Drive(Mutex<Option<Client>>);
+pub struct Drive {
+    /// The client requests share; None until the first one, and after a failure.
+    client: Mutex<Option<Client>>,
+    cut: Cut,
+}
+
+/// Ends every request in flight at once. A phone that slept through a request is left waiting on a
+/// connection that died meanwhile: without this, the round waits out the time limit (up to a minute)
+/// before the app can sync again (Memoa 2.0.4).
+#[derive(Default)]
+struct Cut {
+    /// Goes up by one on every interrupt; a request started under an older value ends.
+    epoch: AtomicU64,
+    /// The tasks waiting on a request, woken on an interrupt.
+    wakers: Mutex<Vec<Waker>>,
+}
+
+impl Cut {
+    fn interrupt(&self) {
+        self.epoch.fetch_add(1, Ordering::SeqCst);
+
+        for waker in std::mem::take(&mut *self.wakers.lock().unwrap()) {
+            waker.wake();
+        }
+    }
+
+    /// Runs `work` until it's done, or until the next interrupt.
+    async fn guard<T>(&self, work: impl Future<Output = T>) -> Result<T, String> {
+        let start = self.epoch.load(Ordering::SeqCst);
+
+        let mut work = pin!(work);
+
+        poll_fn(|cx| {
+            if self.epoch.load(Ordering::SeqCst) != start {
+                return Poll::Ready(Err(INTERRUPTED.to_string()));
+            }
+
+            if let Poll::Ready(value) = work.as_mut().poll(cx) {
+                return Poll::Ready(Ok(value));
+            }
+
+            let mut wakers = self.wakers.lock().unwrap();
+
+            if !wakers.iter().any(|w| w.will_wake(cx.waker())) {
+                wakers.push(cx.waker().clone());
+            }
+
+            drop(wakers);
+
+            // An interrupt between the first check and the push would otherwise go unnoticed.
+            if self.epoch.load(Ordering::SeqCst) != start {
+                return Poll::Ready(Err(INTERRUPTED.to_string()));
+            }
+
+            Poll::Pending
+        })
+        .await
+    }
+}
 
 struct Request {
     method: String,
@@ -70,7 +134,7 @@ fn builder() -> ClientBuilder {
 
 impl Drive {
     fn client(&self) -> reqwest::Result<Client> {
-        let mut slot = self.0.lock().unwrap();
+        let mut slot = self.client.lock().unwrap();
 
         if let Some(client) = slot.as_ref() {
             return Ok(client.clone());
@@ -85,7 +149,14 @@ impl Drive {
 
     /// The next request opens a new connection, which also picks up a changed VPN or proxy.
     fn reset(&self) {
-        *self.0.lock().unwrap() = None;
+        *self.client.lock().unwrap() = None;
+    }
+
+    /// Ends the requests in flight (they fail with "interrupted"); the next one opens a new connection.
+    pub fn interrupt(&self) {
+        self.reset();
+
+        self.cut.interrupt();
     }
 }
 
@@ -133,7 +204,7 @@ async fn send(drive: &Drive, idle: Duration, request: Request) -> Result<Reply, 
 
     let client = if big { builder().build() } else { drive.client() }.map_err(|e| e.to_string())?;
 
-    let reply = exchange(client, idle, request).await;
+    let reply = drive.cut.guard(exchange(client, idle, request)).await.and_then(|r| r);
 
     if reply.is_err() {
         drive.reset();
@@ -157,6 +228,19 @@ pub async fn drive_fetch(
     }
 
     fetch(&drive, method, url, headers, body).await
+}
+
+/// Android, back from the background: ends requests that were waiting while the phone slept
+/// (features/sync/sync.ts `resumeSync`), so the next round starts at once on a fresh connection.
+#[tauri::command]
+pub fn drive_interrupt(webview: tauri::Webview, drive: tauri::State<'_, Drive>) -> Result<(), String> {
+    if webview.label() != "main" {
+        return Err("forbidden".into());
+    }
+
+    drive.interrupt();
+
+    Ok(())
 }
 
 pub async fn fetch(
@@ -378,6 +462,40 @@ mod tests {
         });
 
         assert_eq!(get(&Drive::default(), MS(300), &halfway).unwrap_err(), TIMEOUT);
+    }
+
+    #[test]
+    fn an_interrupt_ends_a_waiting_request() {
+        let (silent, _) = server(|_, mut stream| {
+            request(&mut stream);
+
+            std::thread::sleep(MS(5000));
+        });
+
+        let drive = Arc::new(Drive::default());
+
+        let cutter = drive.clone();
+
+        std::thread::spawn(move || {
+            std::thread::sleep(MS(300));
+
+            cutter.interrupt();
+        });
+
+        let started = std::time::Instant::now();
+
+        assert_eq!(get(&drive, MS(10_000), &silent).unwrap_err(), INTERRUPTED);
+
+        assert!(started.elapsed() < MS(3000));
+
+        // Only requests already in flight end: the next one runs as usual.
+        let (ok, _) = server(|_, mut stream| {
+            while request(&mut stream) {
+                let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
+            }
+        });
+
+        assert_eq!(get(&drive, MS(2000), &ok).unwrap().status, 200);
     }
 
     #[test]

@@ -16,7 +16,8 @@ vi.mock("../../i18n", () => ({ applyDocumentLang: vi.fn(), translate: vi.fn() })
 
 const db = await import("../../db");
 
-const { DEFAULT_HOTKEYS, dedupeNewHotkey, savePrefs, SMEMO_HOTKEYS, withNewHotkeys } = await import("./settings");
+const { DEFAULT_HOTKEYS, DeviceSettings, dedupeNewHotkey, Prefs, savePrefs, SMEMO_HOTKEYS, withNewHotkeys } =
+  await import("./settings");
 
 let run: (sql: string, params?: unknown[]) => unknown[];
 
@@ -93,4 +94,22 @@ it("checks a new hotkey only while it is missing from the saved map", () => {
   const chosen = { ...DEFAULT_HOTKEYS, quickInbox: "Ctrl+Alt+J" };
 
   expect(withNewHotkeys({ quickInbox: "Ctrl+Alt+J" }, chosen).quickInbox).toBe("Ctrl+Alt+J");
+});
+
+it("mirrors notes to the Drive folder by default, and the mirror can be turned off (Memoa 2.0.4)", () => {
+  expect(Prefs.parse({}).aiMirror).toBe(true);
+
+  expect(Prefs.parse({ aiMirror: false }).aiMirror).toBe(false);
+
+  // A damaged value falls back to the default instead of failing.
+  expect(Prefs.parse({ aiMirror: "no" }).aiMirror).toBe(true);
+
+  // Encrypted accounts still have to say yes to plain text in Drive.
+  expect(Prefs.parse({}).aiMirrorPlaintextOk).toBe(false);
+});
+
+it("keeps the AI interface on 127.0.0.1 off until it's turned on (Memoa 2.0.4)", () => {
+  expect(DeviceSettings.parse({}).aiInterface).toEqual({ enabled: false, port: 0 });
+
+  expect(DeviceSettings.parse({ aiInterface: "on" }).aiInterface.enabled).toBe(false);
 });

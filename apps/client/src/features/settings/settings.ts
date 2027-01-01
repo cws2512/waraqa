@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { execute, select } from "../../db";
 import { applyDocumentLang, translate, type Key, type Vars } from "../../i18n";
 import { notifyChange } from "../../lib/events";
+import { AI_DEFAULTS, AiInterfaceSettings } from "../ai/protocol";
 import { PALETTE_SET_NAMES } from "../notes/colors";
 import { SORTS } from "../search/filter";
 import { SEARCH_METHODS } from "../search/methods";
@@ -75,6 +76,14 @@ export const Prefs = z.object({
   templates: z.array(Template).catch([]),
   /** IDs of the built-in templates already offered (features/notes/seedTemplates.ts): synced, so a seed the user deleted is never added back, on any device. */
   seededTemplates: z.array(z.string()).catch([]),
+  /**
+   * Mirror the notes to an ordinary Google Drive folder (Memoa_AI_Bridge) for an outside AI to read
+   * (features/ai/mirror.ts). On by default (the owner's choice for Memoa 2.0.4); unticking it stops
+   * uploads at once. Synced, so turning it off on one device turns it off on all.
+   */
+  aiMirror: z.boolean().catch(true),
+  /** With encryption on, the user read that the mirror is plain text and chose to go on anyway. */
+  aiMirrorPlaintextOk: z.boolean().catch(false),
 });
 
 export type Prefs = z.infer<typeof Prefs>;
@@ -238,6 +247,12 @@ export const DeviceSettings = z.object({
   ignoredWords: z.array(z.string()).catch([]),
   /** Folders shown collapsed in the Notes Manager and the Android drawer (group ids; this device only). */
   collapsedGroups: z.array(z.string()).catch([]),
+  /** Windows: the AI interface on 127.0.0.1 (features/ai, docs/ai-interface.md). Off by default; the token is in Credential Manager. */
+  aiInterface: AiInterfaceSettings.catch(() => ({ ...AI_DEFAULTS })),
+  /** Where this device last wrote the AI mirror in Drive (file ids, made by this app; this device only). */
+  aiMirrorIds: z
+    .object({ folderId: z.string().nullable(), notesId: z.string().nullable(), readmeId: z.string().nullable() })
+    .catch({ folderId: null, notesId: null, readmeId: null }),
 });
 
 export const FORMAT_BAR = DeviceSettings.shape.formatBar.unwrap().options;

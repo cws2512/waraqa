@@ -64,8 +64,14 @@ These are kept on this computer only:
 
 ## Google Drive sync, tags, templates and backup
 
-- **Google Drive sync:** sign in, devices, how often to check, notifications and encryption. See
-  [Sync](sync.md).
+- **Google Drive sync:** sign in, devices, how often to check, notifications, encryption and the
+  **AI mirror folder** (on by default). See [Sync](sync.md).
+- **AI assistant on this PC** (Windows, off by default): lets an AI program running on this PC read
+  and change notes through `http://127.0.0.1:<port>/v1/request`. Tick it, then **Copy** the address
+  and **Copy token** into the assistant. **Make a new token** stops the old one at once. Only this PC
+  can connect, web pages are refused, locked notes stay read-only, and deleting only moves a note to
+  the trash. Details: [AI interface](../ai-interface.md).
+- The bottom of Settings shows the app's version.
 - **Tags:** rename or delete tags.
 - **Templates:** delete templates. See [Backup and history](backup.md#export-print-and-templates).
 - **Backup:** export, import and automatic backups. See [Backup and history](backup.md).
