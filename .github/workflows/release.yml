@@ -1,0 +1,80 @@
+# A v* tag (for example v2.1.1) builds the Windows installer and the Android APK and puts them in a
+# DRAFT GitHub Release with LICENSE.txt, THIRD_PARTY_NOTICES.txt and SHA256SUMS.txt. Nothing is
+# published: the owner reads the draft and publishes it by hand. Memoa 2.1.1.
+name: Release draft
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Only vMAJOR.MINOR.PATCH that matches apps/client/package.json goes on.
+      - name: Check the tag
+        id: check
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          VER="$(bash .github/scripts/release-assets.sh check-tag "$TAG" apps/client/package.json)"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: tag
+    uses: ./.github/workflows/windows-installer.yml
+    with:
+      memoa_version: ${{ needs.tag.outputs.version }}
+    secrets: inherit
+
+  android:
+    needs: tag
+    uses: ./.github/workflows/android-apk.yml
+    with:
+      memoa_version: ${{ needs.tag.outputs.version }}
+    secrets: inherit
+
+  draft:
+    needs: [tag, windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Memoa-${{ needs.tag.outputs.version }}-*
+          merge-multiple: true
+          path: built
+
+      - name: Collect the files and their checksums
+        env:
+          VER: ${{ needs.tag.outputs.version }}
+        run: bash .github/scripts/release-assets.sh assemble "$VER" built "$GITHUB_WORKSPACE" release
+
+      # A draft only. If a draft for this tag is already there (a re-run), its files are replaced; a
+      # Release that was already published is never touched.
+      - name: Create the draft Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VER: ${{ needs.tag.outputs.version }}
+        run: |
+          cd release
+          FILES=("Memoa-${VER}-Windows.exe" "Memoa-${VER}-Android.apk" LICENSE.txt THIRD_PARTY_NOTICES.txt SHA256SUMS.txt)
+          if gh release view "$TAG" --json isDraft --jq .isDraft > is-draft.txt 2>/dev/null; then
+            if [ "$(cat is-draft.txt)" != "true" ]; then
+              echo "::error::A published Release for $TAG already exists; nothing was changed."
+              exit 1
+            fi
+            gh release upload "$TAG" "${FILES[@]}" --clobber
+            gh release edit "$TAG" --draft --title "Memoa ${VER}" --notes-file RELEASE_NOTES.md
+          else
+            gh release create "$TAG" "${FILES[@]}" --draft --verify-tag --title "Memoa ${VER}" --notes-file RELEASE_NOTES.md
+          fi

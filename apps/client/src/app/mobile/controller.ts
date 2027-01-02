@@ -86,8 +86,8 @@ export async function startMobile() {
   // The Drive mirror folder for outside AIs (Settings → Google Drive sync), beside sync.
   await startMirror();
 
-  // Android leaves the AI request sheet to the PC unless ticked here.
-  startRequestSheet(false);
+  // The AI request sheet stays off until the user turns it on here (off by default, like Windows).
+  startRequestSheet(false, "Android");
 
   void autoBackup();
 }

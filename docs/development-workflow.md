@@ -6,12 +6,12 @@ nav_order: 8
 # Development workflow and best practices
 
 How work is done in this repo. Claude Code follows the binding rules in
-[CLAUDE.md §12](https://github.com/aaltatan/waraqa/blob/main/CLAUDE.md#12-conventions--rules-for-claude-code); this page explains them for
+[CLAUDE.md §12](https://github.com/cws2512/waraqa/blob/main/CLAUDE.md#12-conventions--rules-for-claude-code); this page explains them for
 a human and adds the day-to-day routine.
 
 ## The routine
 
-1. **Work in phase order** ([CLAUDE.md §9](https://github.com/aaltatan/waraqa/blob/main/CLAUDE.md#9-build-phases-work-strictly-in-order-finish-test-then-move-on)).
+1. **Work in phase order** ([CLAUDE.md §9](https://github.com/cws2512/waraqa/blob/main/CLAUDE.md#9-build-phases-work-strictly-in-order-finish-test-then-move-on)).
    Each phase is finished and tested before the next starts, so there's always a working app.
 2. **One branch per piece of work**, e.g. `spike/phase-0`, `feat/note-windows`. `main` always
    holds working code.
@@ -77,7 +77,7 @@ a human and adds the day-to-day routine.
   correctly.
 
 **Dependencies**
-- **Ask before adding a library** not listed in [CLAUDE.md §2](https://github.com/aaltatan/waraqa/blob/main/CLAUDE.md#2-tech-stack-decided-dont-change-without-asking).
+- **Ask before adding a library** not listed in [CLAUDE.md §2](https://github.com/cws2512/waraqa/blob/main/CLAUDE.md#2-tech-stack-decided-dont-change-without-asking).
   Every dependency is code you inherit and must keep updated.
 
 **Code style**
@@ -104,68 +104,34 @@ a human and adds the day-to-day routine.
 
 A release is a numbered version on GitHub with the Windows installer and the Android APK
 attached, so people can download them from the
-[Releases page](https://github.com/aaltatan/waraqa/releases).
+[Releases page](https://github.com/cws2512/waraqa/releases). Since Memoa 2.1.1 GitHub builds
+them: pushing a `v*` tag makes a **draft** release, and a person publishes it.
 
-1. Pick the new version number, e.g. `0.2.0`, and put it in all three places:
+1. Pick the new version number, e.g. `2.1.2`, and put it in all three places:
    `apps/client/package.json`, `apps/client/src-tauri/tauri.conf.json` and
-   `apps/client/src-tauri/Cargo.toml`. Android uses the one in `tauri.conf.json`, and the
-   APK's version must go up or phones refuse the update.
-2. Build both apps: [Windows](install-desktop.md) (`pnpm tauri build`) and
-   [Android](install-android.md) (`pnpm tauri android build --apk --target aarch64`, signed
-   with your key).
-3. Add the new version's section at the top of `CHANGELOG.md` (what was added, changed and
-   fixed, in plain words), then commit it with the version change on `main` and push it.
-4. From the repository folder, give the APK a readable name and create the release with the
-   GitHub CLI (`gh`):
+   `apps/client/src-tauri/Cargo.toml` (and the `client` entry in `Cargo.lock`). Android uses the
+   one in `tauri.conf.json`, and the APK's version must go up or phones refuse the update.
+2. Add the new version's section at the top of `CHANGELOG.md` (what was added, changed and
+   fixed, in plain words), commit it with the version change and merge it into `main`.
+3. Tag that commit and push the tag, for example `git tag v2.1.2` then `git push origin v2.1.2`.
+   The tag must be exactly `vMAJOR.MINOR.PATCH` and match `package.json`, or the workflow stops.
+4. The **Release draft** workflow (`.github/workflows/release.yml`, Actions tab) checks the tag,
+   builds the Windows installer and the release-signed Android APK (it stops if the keystore
+   secrets are missing, instead of signing with a debug key), and makes a **draft** release
+   "Memoa 2.1.2" with `Memoa-2.1.2-Windows.exe`, `Memoa-2.1.2-Android.apk`, `LICENSE.txt`,
+   `THIRD_PARTY_NOTICES.txt` and `SHA256SUMS.txt`. Its text comes from
+   `.github/RELEASE_NOTES_TEMPLATE.md` (install steps, the SmartScreen warning, checksums,
+   licenses, and the note that Memoa isn't affiliated with other notes products).
+5. Open the draft on the Releases page, read it, add the changelog section if you like, and press
+   **Publish release**. Nothing is public until then. Running the workflow again for the same tag
+   replaces the draft's files; a published release is never changed by it.
 
-```powershell
-$v = "0.2.0"
-Copy-Item "apps\client\src-tauri\gen\android\app\build\outputs\apk\universal\release\app-universal-release.apk" "Waraqa_$v.apk"
-gh release create "v$v" --title "Waraqa $v" --generate-notes `
-  "apps\client\src-tauri\target\release\bundle\nsis\Waraqa_${v}_x64-setup.exe" "Waraqa_$v.apk"
-Remove-Item "Waraqa_$v.apk"
-```
+You can still build by hand ([Windows](install-desktop.md), [Android](install-android.md)) or start
+the **Windows installer** and **Android APK** workflows alone (Actions → the workflow → **Run
+workflow**, with the version in **memoa_version**); those only upload build artifacts.
 
-`--generate-notes` lists the commits since the last release; to use the changelog text instead,
-replace it with `--notes "..."` or paste that version's section on GitHub afterwards. The documentation site updates by itself whenever `docs/` changes on `main`.
+There's no winget listing for Memoa: the original project's winget workflow (which submitted
+`aaltatan.Waraqa`) was removed in Memoa 2.1.1. A Memoa listing would need its own package id.
 
-5. Nothing to do for winget: publishing the release starts the **winget** workflow on GitHub
-   (Actions tab), which opens the pull request that adds the new version to winget, so
-   `winget upgrade` finds it. Microsoft reviews it, usually within a few days.
-
-The winget workflow needs a GitHub token saved once as a repository secret, because it opens the
-pull request in your name:
-
-1. On GitHub: your picture → **Settings → Developer settings → Personal access tokens → Tokens
-   (classic) → Generate new token (classic)**. Tick only **public_repo**, pick an expiry, and copy
-   the token.
-2. In this repository: **Settings → Secrets and variables → Actions → New repository secret**.
-   Name it `WINGET_TOKEN` and paste the token.
-
-**First listing (once only).** The workflow can only add a *new version* of a package winget
-already knows. The very first version has to be submitted by hand with Microsoft's
-`wingetcreate` tool (`winget install Microsoft.WingetCreate`), which asks a few questions
-(name, publisher, license, description) and opens the pull request in your name after a GitHub
-sign-in in the browser:
-
-```powershell
-wingetcreate new "https://github.com/aaltatan/waraqa/releases/download/v$v/Waraqa_${v}_x64-setup.exe"
-```
-
-This was done for 0.1.3: [microsoft/winget-pkgs#496851](https://github.com/microsoft/winget-pkgs/pull/496851).
-Volunteer moderators review new packages, which can take days or weeks; don't open a second
-one meanwhile. Until it is merged, the winget workflow fails on every release with "…/Waraqa was
-not found", and that's expected. Once it is merged, open the newest failed **winget** run in the
-Actions tab and click **Re-run jobs**: winget then gets the newest version, and later releases
-go through by themselves.
-
-When the token expires, the workflow fails (you get an email): make a new one the same way. If
-the workflow ever fails, you can do the same step by hand with Microsoft's `wingetcreate` tool:
-
-```powershell
-wingetcreate update aaltatan.Waraqa --version $v --urls "https://github.com/aaltatan/waraqa/releases/download/v$v/Waraqa_${v}_x64-setup.exe" --submit
-```
-
-Pushing a `v*` tag also starts the **Windows installer** workflow on GitHub (Actions tab), which
-builds the installer on GitHub's machines. Once SignPath has approved the project, that build is
-the one that gets signed ([code signing policy](code-signing.md)).
+Once SignPath has approved a Memoa project, its signing step goes into `windows-installer.yml`
+([code signing policy](code-signing.md)).

@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import type { NoteOps } from "./apply";
+import { handleAiRequest, type NoteOps } from "./apply";
 import { REQUEST_COLUMNS } from "./mirror";
 import type { NoteFacts } from "./protocol";
+import {
+  decide,
+  locate,
+  MAX_PENDING,
+  mergePending,
+  needsApproval,
+  PENDING_MAX_AGE_MS,
+  previewOf,
+  snippet,
+  waiting,
+  type PendingRequest,
+} from "./requestPending";
 import { processOnce, requestGate, type SheetApi } from "./requestProcess";
 import {
   EMPTY_LEDGER,
@@ -11,6 +23,7 @@ import {
   parseBase,
   planSheet,
   recordDone,
+  resultCells,
   rowToRequest,
   SHEET_MAX_TEXT,
   type MemoaCells,
@@ -292,20 +305,13 @@ const deps = (api: SheetApi, ops: NoteOps) => ({
 });
 
 describe("one round on the sheet", () => {
-  it("applies requests and writes the outcome in K–N only", async () => {
+  it("with Apply without approval on, applies creates and appends, and keeps trash and update for approval", async () => {
     const sheet = fakeSheet([
       HEADER,
       row({ request_id: "r1", agent: "pickle", op: "append", note_id: "a", base_updated_at: BASE, text: "more" }),
       row({ request_id: "r2", agent: "pickle", op: "trash", note_id: "b", base_updated_at: BASE }),
       row({ request_id: "r3", agent: "pickle", op: "update", note_id: "locked", base_updated_at: BASE, text: "x" }),
-      row({
-        request_id: "r4",
-        agent: "pickle",
-        op: "update",
-        note_id: "a",
-        base_updated_at: "2027-01-01T00:00:00.000Z",
-        text: "x",
-      }),
+      row({ request_id: "r4", agent: "pickle", op: "create", title: "New", text: "hello" }),
       row({ request_id: "r5", agent: "pickle", op: "rename", note_id: "a" }),
     ]);
 
@@ -313,9 +319,9 @@ describe("one round on the sheet", () => {
 
     const { notes, ops } = fakeNotes([note("a"), note("b"), note("locked", { locked: 1 })]);
 
-    const result = await processOnce(deps(sheet.api, ops));
+    const result = await processOnce({ ...deps(sheet.api, ops), autoApply: true });
 
-    expect(result).toMatchObject({ state: "idle", applied: 2 });
+    expect(result).toMatchObject({ state: "idle", applied: 2, pended: 2 });
 
     const status = (n: number) => sheet.values[n - 1]?.slice(10, 12);
 
@@ -323,11 +329,12 @@ describe("one round on the sheet", () => {
 
     expect(status(2)?.[1]).toMatch(/^a 2027-/);
 
-    expect(status(3)).toEqual(["done", ""]);
+    // Trash and a whole-body update wait as "claimed", even with Apply without approval on.
+    expect(status(3)).toEqual(["claimed", ""]);
 
-    expect(status(4)).toEqual(["rejected", "locked"]);
+    expect(status(4)).toEqual(["claimed", ""]);
 
-    expect(status(5)).toEqual(["rejected", "conflict"]);
+    expect(status(5)?.[0]).toBe("done");
 
     expect(status(6)).toEqual(["rejected", "invalid"]);
 
@@ -338,9 +345,11 @@ describe("one round on the sheet", () => {
 
     expect(notes.get("a")?.content_text).toBe("text a\nmore");
 
-    expect(notes.get("b")?.trashed_at).not.toBeNull();
+    expect(notes.get("b")?.trashed_at).toBeNull();
 
     expect(notes.get("locked")?.content_text).toBe("text locked");
+
+    expect(result.state === "idle" && result.delta.added.map((p) => p.requestId)).toEqual(["r2", "r3"]);
 
     expect(result.state === "idle" && [...result.ledger.done].sort()).toEqual(["r1", "r2", "r3", "r4", "r5"]);
   });
@@ -381,7 +390,7 @@ describe("one round on the sheet", () => {
 
     const { notes, ops } = fakeNotes([]);
 
-    const first = await processOnce(deps(sheet.api, ops));
+    const first = await processOnce({ ...deps(sheet.api, ops), autoApply: true });
 
     const r = sheet.values[1];
 
@@ -391,11 +400,244 @@ describe("one round on the sheet", () => {
 
     const second = await processOnce({
       ...deps(sheet.api, ops),
+      autoApply: true,
       ledger: first.state === "idle" ? first.ledger : EMPTY_LEDGER,
     });
 
     expect(notes.size).toBe(1);
 
     expect(second).toMatchObject({ state: "idle", applied: 0 });
+  });
+});
+
+describe("approval before writing (Memoa 2.1.1)", () => {
+  const claimedRows = () =>
+    fakeSheet([
+      HEADER,
+      row({ request_id: "r1", agent: "pickle", op: "append", note_id: "a", base_updated_at: BASE, text: "more" }),
+      row({ request_id: "r2", agent: "pickle", op: "create", title: "New", text: "hello" }),
+      row({ request_id: "r3", agent: "pickle", op: "trash", note_id: "b", base_updated_at: BASE }),
+    ]);
+
+  /** What Settings → Apply does (requestSheetRun.ts applyPending), without Tauri. */
+  async function userApplies(list: PendingRequest[], id: string, ops: NoteOps) {
+    const item = list.find((p) => p.requestId === id);
+
+    if (!item) {
+      throw new Error("no such request");
+    }
+
+    const outcome = await handleAiRequest(item.request, { enabled: true, port: 0 }, ops);
+
+    return decide(list, id, resultCells(outcome, new Date("2027-01-02T03:00:00Z"), "Windows · ab12"));
+  }
+
+  it("changes no note by default: valid rows are claimed and wait for the user", async () => {
+    const sheet = claimedRows();
+
+    const { notes, ops } = fakeNotes([note("a"), note("b")]);
+
+    const result = await processOnce(deps(sheet.api, ops));
+
+    expect(result).toMatchObject({ state: "idle", applied: 0, pended: 3 });
+
+    expect(notes.get("a")?.content_text).toBe("text a");
+
+    expect(notes.get("b")?.trashed_at).toBeNull();
+
+    expect(notes.size).toBe(2);
+
+    expect(sheet.values.slice(1).map((r) => r[10])).toEqual(["claimed", "claimed", "claimed"]);
+
+    const added = result.state === "idle" ? result.delta.added : [];
+
+    expect(added.map((p) => [p.requestId, p.row, p.sheetId, p.agent, p.by])).toEqual([
+      ["r1", 2, "s", "pickle", "Windows · ab12"],
+      ["r2", 3, "s", "pickle", "Windows · ab12"],
+      ["r3", 4, "s", "pickle", "Windows · ab12"],
+    ]);
+  });
+
+  it("applies on Apply and writes done; Reject leaves the note and writes user_rejected", async () => {
+    const sheet = claimedRows();
+
+    const { notes, ops } = fakeNotes([note("a"), note("b")]);
+
+    const first = await processOnce(deps(sheet.api, ops));
+
+    let list = first.state === "idle" ? mergePending([], first.delta) : [];
+
+    list = await userApplies(list, "r1", ops);
+
+    list = decide(list, "r3", resultCells({ ok: false, error: "user_rejected" }, new Date(), "Windows · ab12"));
+
+    expect(notes.get("a")?.content_text).toBe("text a\nmore");
+
+    // Nothing was written to the sheet yet for the decisions; the next round writes them.
+    expect(sheet.values[1]?.[10]).toBe("claimed");
+
+    const second = await processOnce({
+      ...deps(sheet.api, ops),
+      pending: list,
+      ledger: first.state === "idle" ? first.ledger : EMPTY_LEDGER,
+    });
+
+    expect(sheet.values[1]?.slice(10, 12)).toEqual(["done", expect.stringMatching(/^a 2027-/)]);
+
+    expect(sheet.values[3]?.slice(10, 12)).toEqual(["rejected", "user_rejected"]);
+
+    expect(notes.get("b")?.trashed_at).toBeNull();
+
+    // r2 still waits; r1 and r3 leave the list.
+    const after = second.state === "idle" ? mergePending(list, second.delta) : list;
+
+    expect(after.map((p) => p.requestId)).toEqual(["r2"]);
+
+    expect(waiting(after).map((p) => p.requestId)).toEqual(["r2"]);
+
+    // Still no note made for r2.
+    expect(notes.size).toBe(2);
+  });
+
+  it("refuses an approved edit when the note changed after the request (conflict)", async () => {
+    const sheet = fakeSheet([
+      HEADER,
+      row({ request_id: "r1", agent: "pickle", op: "update", note_id: "a", base_updated_at: BASE, text: "new" }),
+    ]);
+
+    const { notes, ops } = fakeNotes([note("a")]);
+
+    const first = await processOnce(deps(sheet.api, ops));
+
+    let list = first.state === "idle" ? mergePending([], first.delta) : [];
+
+    // The user edits the note before approving.
+    await ops.update("a", { text: "mine" });
+
+    list = await userApplies(list, "r1", ops);
+
+    expect(list[0]?.answer?.slice(0, 2)).toEqual(["rejected", "conflict"]);
+
+    expect(notes.get("a")?.content_text).toBe("mine");
+  });
+
+  it("keeps trash and whole-body updates for approval even with Apply without approval on", () => {
+    expect(needsApproval("trash", true)).toBe(true);
+
+    expect(needsApproval("update", true)).toBe(true);
+
+    expect(needsApproval("create", true)).toBe(false);
+
+    expect(needsApproval("append", true)).toBe(false);
+
+    for (const op of ["create", "update", "append", "trash"] as const) {
+      expect(needsApproval(op, false)).toBe(true);
+    }
+  });
+
+  it("expires a request nobody decided within 7 days, without changing the note", async () => {
+    const sheet = claimedRows();
+
+    const { notes, ops } = fakeNotes([note("a"), note("b")]);
+
+    const first = await processOnce(deps(sheet.api, ops));
+
+    const list = first.state === "idle" ? mergePending([], first.delta) : [];
+
+    const later = new Date(Date.parse("2027-01-02T02:00:00Z") + PENDING_MAX_AGE_MS + 1);
+
+    const second = await processOnce({
+      ...deps(sheet.api, ops),
+      now: () => later,
+      pending: list,
+      ledger: first.state === "idle" ? first.ledger : EMPTY_LEDGER,
+    });
+
+    expect(sheet.values.slice(1).map((r) => [r[10], r[11]])).toEqual([
+      ["rejected", "expired"],
+      ["rejected", "expired"],
+      ["rejected", "expired"],
+    ]);
+
+    expect(second.state === "idle" && mergePending(list, second.delta)).toEqual([]);
+
+    expect(notes.get("a")?.content_text).toBe("text a");
+
+    expect(notes.size).toBe(2);
+  });
+
+  it("leaves new rows unclaimed while 20 requests already wait", async () => {
+    const full: PendingRequest[] = Array.from({ length: MAX_PENDING }, (_, i) => ({
+      requestId: `old${i}`,
+      row: 100 + i,
+      sheetId: "s",
+      agent: "pickle",
+      request: { op: "create", title: "", text: "x" },
+      at: Date.parse("2027-01-02T01:59:00Z"),
+      by: "Windows · ab12",
+    }));
+
+    const sheet = fakeSheet([HEADER, row({ request_id: "r1", agent: "pickle", op: "create", text: "a" })]);
+
+    const { ops } = fakeNotes([]);
+
+    const result = await processOnce({ ...deps(sheet.api, ops), pending: full });
+
+    expect(result).toMatchObject({ state: "idle", pended: 0 });
+
+    expect(sheet.values[1]?.[10] ?? "").toBe("");
+
+    expect(result.state === "idle" && result.ledger.done).toEqual([]);
+  });
+
+  it("writes an answer to the row that still carries the claim, and to no other", async () => {
+    const sheet = fakeSheet([HEADER, row({ request_id: "r1", agent: "pickle", op: "create", text: "a" })]);
+
+    const { ops } = fakeNotes([]);
+
+    const first = await processOnce(deps(sheet.api, ops));
+
+    const list = decide(
+      first.state === "idle" ? mergePending([], first.delta) : [],
+      "r1",
+      resultCells({ ok: false, error: "user_rejected" }, new Date(), "Windows · ab12"),
+    );
+
+    // Someone inserts a row above it: the request moves from row 2 to row 3.
+    const claimed = sheet.values[1] ?? [];
+
+    sheet.values.splice(1, 0, row({ request_id: "x1", agent: "pickle", op: "create", text: "b" }));
+
+    expect(locate(sheet.values, { ...(list[0] as PendingRequest) })).toBe(3);
+
+    // A row whose claim was wiped gets nothing.
+    expect(locate([HEADER, row({ request_id: "r1" })], list[0] as PendingRequest)).toBeNull();
+
+    await processOnce({ ...deps(sheet.api, ops), pending: list, autoApply: false });
+
+    expect(claimed.slice(10, 12)).toEqual(["rejected", "user_rejected"]);
+  });
+
+  it("shows what would change before it's applied", () => {
+    const a = note("a", { title: "Shopping", content_text: "milk\neggs" });
+
+    expect(previewOf({ op: "update", id: "a", baseUpdatedAt: BASE_MS, text: "bread" }, a)).toMatchObject({
+      op: "update",
+      noteTitle: "Shopping",
+      replacesBody: true,
+      text: { before: "milk\neggs", after: "bread" },
+      title: null,
+    });
+
+    expect(previewOf({ op: "append", id: "a", baseUpdatedAt: BASE_MS, text: "tea" }, a)).toMatchObject({
+      appends: true,
+      text: { after: "tea" },
+    });
+
+    expect(previewOf({ op: "trash", id: "a", baseUpdatedAt: BASE_MS }, a)).toMatchObject({ toTrash: true });
+
+    expect(previewOf({ op: "trash", id: "gone", baseUpdatedAt: BASE_MS }, undefined)).toMatchObject({ missing: true });
+
+    expect(snippet("1\n2\n3\n4\n5")).toBe("1\n2\n3\n4…");
   });
 });

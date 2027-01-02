@@ -188,8 +188,8 @@ export async function startDesktop() {
   // The Drive mirror folder for outside AIs (Settings → Google Drive sync), beside sync.
   await startMirror();
 
-  // Windows acts on the AI request sheet by default (one device applies each request).
-  startRequestSheet(true);
+  // The AI request sheet stays off until the user turns it on here (Memoa 2.1.1: off by default).
+  startRequestSheet(false, "Windows");
 
   runJump(await invoke<string | null>("take_launch"));
 

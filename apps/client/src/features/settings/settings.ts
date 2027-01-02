@@ -5,6 +5,7 @@ import { execute, select } from "../../db";
 import { applyDocumentLang, translate, type Key, type Vars } from "../../i18n";
 import { notifyChange } from "../../lib/events";
 import { AI_DEFAULTS, AiInterfaceSettings } from "../ai/protocol";
+import { PendingRequest } from "../ai/requestPending";
 import { EMPTY_LEDGER, Ledger } from "../ai/requestSheet";
 import { PALETTE_SET_NAMES } from "../notes/colors";
 import { SORTS } from "../search/filter";
@@ -77,10 +78,12 @@ export const Prefs = z.object({
   seededTemplates: z.array(z.string()).catch([]),
   /**
    * Mirror the notes to an ordinary Google Drive folder (Memoa_AI_Bridge) for an outside AI to read
-   * (features/ai/mirror.ts). On by default (the owner's choice for Memoa 2.0.4); unticking it stops
-   * uploads at once. Synced, so turning it off on one device turns it off on all.
+   * (features/ai/mirror.ts). Off by default; opt-in (Memoa 2.1.1: turning it on takes a consent step
+   * in Settings, MirrorSection.tsx); unticking it stops uploads at once. No migration writes true, so
+   * a device that never saved a value follows this default. Synced, so turning it off on one device
+   * turns it off on all.
    */
-  aiMirror: z.boolean().catch(true),
+  aiMirror: z.boolean().catch(false),
   /** With encryption on, the user read that the mirror is plain text and chose to go on anyway. */
   aiMirrorPlaintextOk: z.boolean().catch(false),
 });
@@ -260,9 +263,18 @@ export const DeviceSettings = z.object({
     .catch({ folderId: null, notesId: null, readmeId: null, requestsId: null }),
   /**
    * Memoa 2.1: this device acts on the AI request sheet (features/ai/requestSheetRun.ts). null = the
-   * platform's default: on for Windows, off for Android, so one device (the PC) applies requests.
+   * platform's default, which is off on both Windows and Android since Memoa 2.1.1: only a device
+   * where the user ticked it (after the consent step) reads the sheet. A value saved earlier stays.
    */
   aiRequests: z.boolean().nullable().catch(null),
+  /**
+   * Memoa 2.1.1: apply valid requests without asking (the user ticked "Apply without approval").
+   * Off by default: each request waits in `aiPending` until the user taps Apply or Reject. Even when
+   * on, `trash` and `update` (which replaces the whole body) still wait for approval.
+   */
+  aiAutoApply: z.boolean().catch(false),
+  /** Memoa 2.1.1: requests this device claimed and that wait for the user (this device only, at most 20). */
+  aiPending: z.array(PendingRequest).catch([]),
   /** The request ids this device answered and today's counts (the sheet's own status isn't trusted). */
   aiRequestsLedger: Ledger.catch(() => ({ ...EMPTY_LEDGER })),
 });

@@ -26,17 +26,23 @@ without anyone else on the network getting in.
 **Chosen: ② first**, Windows only, because it needs no new Google permission, keeps E2EE intact
 (it works on the decrypted local database) and can't be reached from another computer.
 
-**Memoa 2.0.4 added ① as a one-way export** (owner's request: a cloud assistant such as Pickle can't
-reach 127.0.0.1): `features/ai/mirror.ts`, `mirrorDrive.ts`, `mirrorRun.ts`. On by default, with a
-checkbox in Settings → Google Drive sync. It writes `Memoa_AI_Bridge/notes.json` and `README.txt`
+**Memoa 2.0.4 added ① as a one-way export** (the owner's request: a cloud assistant can't reach
+127.0.0.1): `features/ai/mirror.ts`, `mirrorDrive.ts`, `mirrorRun.ts`. **Off by default since
+Memoa 2.1.1** (it was on in 2.0.4–2.1.0): the checkbox in Settings → Google Drive sync opens a
+consent panel (a plain-text copy of the notes in an ordinary Drive folder that outside AI tools you
+allow can read; not encrypted even with E2EE on; turning it off doesn't delete files already made)
+and the mirror turns on only after **Agree and turn on**. A value saved before 2.1.1 stays. It writes `Memoa_AI_Bridge/notes.json` and `README.txt`
 with the `drive.file` scope only (files the app made, never the whole Drive), skips the trash,
 local-only notes and pictures, never reads anything back, and is kept apart from sync (unticking it
 stops uploads at once; a missing `drive.file` grant shows a "sign in again to allow" notice and sync
 goes on). With E2EE on, it uploads nothing until the user chooses plain text.
 
 **Memoa 2.1 adds the way back in:** the **request sheet** `Memoa_AI_Bridge/Memoa_AI_Requests`, where
-a cloud assistant adds edit requests as rows that Memoa checks with the rules below and applies
-([ai-request-sheet.md](ai-request-sheet.md)).
+a cloud assistant adds edit requests as rows that Memoa checks with the rules below. Since Memoa
+2.1.1 it's off by default on every device and, once turned on, applies a request only after the user
+taps **Apply** (unless they chose **Apply without approval**, which still asks for trash and
+whole-body updates) ([ai-request-sheet.md](ai-request-sheet.md)). The 127.0.0.1 endpoint itself is
+unchanged: it answers at once, because the user started the assistant on this PC themselves.
 
 ## The rules (all in `protocol.ts`, all tested)
 

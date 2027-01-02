@@ -337,13 +337,22 @@ Every feature on one page, in short. For step-by-step help with pictures, start 
   passphrase, and Google Drive only gets scrambled notes. On each other device, type the same
   passphrase once (until then it shows "locked" and doesn't sync). A forgotten passphrase can't
   be recovered. What Google can still see: [ADR 0012](decisions/0012-e2ee.md).
-- **AI mirror folder (on by default):** Settings → Google Drive sync → **Mirror my notes to a Google
-  Drive folder** keeps a read-only copy (`notes.json` and `README.txt`) in the `Memoa_AI_Bridge`
-  folder of your Drive, for a cloud AI assistant to read when you ask. No trash, no notes kept on one
+- **AI mirror folder (off by default since Memoa 2.1.1):** Settings → Google Drive sync → **Mirror my
+  notes to a Google Drive folder** first shows what it does and turns on after **Agree and turn
+  on**. It keeps a plain-text copy (`notes.json` and `README.txt`) in the `Memoa_AI_Bridge` folder
+  of your Drive, for outside AI tools you allow to read. No trash, no notes kept on one
   device only, no pictures. Untick it to stop uploads at once (sync isn't affected); then **Remove
   the folder from Drive** moves it to Drive's trash. The first time, **Sign in again to allow** gives
   Memoa access to files it made itself (`drive.file`) and nothing else. With encryption on, nothing
   goes up until you choose **Mirror in plain text anyway**. More in [Sync](guide/sync.md).
+- **AI edit request sheet (off by default):** below the mirror, **AI edit request sheet** lets
+  outside AI tools ask for changes in the `Memoa_AI_Requests` sheet. Each request waits under
+  **Waiting for approval** with a before → after preview until you tap **Apply** or **Reject**
+  (requests not decided within 7 days expire). **Apply without approval** (off by default) applies
+  new notes and added text without asking; trash and whole-text changes still wait. More in
+  [Request sheet](ai-request-sheet.md).
+- **Open-source licenses:** at the end of Settings, **MIT License** and **Third-party notices
+  (fonts)** show the license texts Memoa ships with.
 - **AI assistant on this PC (off by default):** Settings → **AI assistant on this PC** lets a program
   on this PC read and change notes over `http://127.0.0.1:<port>/v1/request` with a token (**Copy**,
   **Copy token**, **Make a new token**). See [AI interface](ai-interface.md).

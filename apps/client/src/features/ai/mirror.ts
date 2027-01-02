@@ -159,8 +159,9 @@ export function mirrorReadme(sheetId: string | null): string {
   https://docs.google.com/spreadsheets/d/${sheetId}): where an assistant asks Memoa to change notes.
   Add one row per request to its "requests" tab, below the header; its "guide" tab explains the
   columns, the allowed operations (create, update, append, trash) and the limits. Memoa fills in
-  columns K-N (status, result, processed_at, processed_by) about a minute later, on the device set
-  to act on it (Windows by default), when "AI edit request sheet" is ticked there.
+  columns K-N (status, result, processed_at, processed_by) on the device where "AI edit request
+  sheet" is ticked (off by default on every device). A valid request waits there as "claimed" until
+  the user applies or rejects it in Memoa, unless they chose to apply requests without approval.
 `
     : `- ${REQUEST_SHEET} (a Google Sheet) appears here after the next upload: where an assistant asks
   Memoa to change notes.
