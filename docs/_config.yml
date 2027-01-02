@@ -1,5 +1,5 @@
 # GitHub Pages site for the docs folder (Settings → Pages → main branch, /docs folder).
-title: Waraqa
+title: Memoa
 description: Sticky notes for the Windows desktop and Android, synced through your own Google Drive.
 remote_theme: just-the-docs/just-the-docs@v0.10.1
 plugins:
@@ -12,8 +12,8 @@ relative_links:
 search_enabled: true
 heading_anchors: true
 aux_links:
-  "Download": "https://github.com/aaltatan/waraqa/releases/latest"
-  "GitHub": "https://github.com/aaltatan/waraqa"
+  "Download": "https://github.com/cws2512/waraqa/releases/latest"
+  "GitHub": "https://github.com/cws2512/waraqa"
 aux_links_new_tab: true
 callouts:
   note:
@@ -25,7 +25,7 @@ callouts:
   warning:
     title: Warning
     color: red
-footer_content: "Waraqa (ورقة) · free and open source · <a href=\"https://github.com/aaltatan/waraqa\">GitHub</a> · <a href=\"https://aaltatan.github.io/waraqa/code-signing.html\">Code signing policy</a> · <a href=\"https://aaltatan.github.io/waraqa/privacy.html\">Privacy policy</a> · For developers: <a href=\"https://aaltatan.github.io/waraqa/stack-primer.html\">how it's built</a>, <a href=\"https://aaltatan.github.io/waraqa/developer-setup.html\">setup</a>, <a href=\"https://aaltatan.github.io/waraqa/decisions/\">decisions</a>"
+footer_content: "Memoa · free and open source, a fork of <a href=\"https://github.com/aaltatan/waraqa\">Waraqa</a> (MIT) · <a href=\"https://github.com/cws2512/waraqa\">GitHub</a> · <a href=\"https://github.com/cws2512/waraqa/issues\">Issues</a> · <a href=\"https://cws2512.github.io/waraqa/privacy.html\">Privacy policy</a> · <a href=\"https://cws2512.github.io/waraqa/code-signing.html\">Code signing policy</a> · For developers: <a href=\"https://cws2512.github.io/waraqa/stack-primer.html\">how it's built</a>, <a href=\"https://cws2512.github.io/waraqa/developer-setup.html\">setup</a>, <a href=\"https://cws2512.github.io/waraqa/decisions/\">decisions</a>"
 # The site's menu is for people using the app. Developer pages are still published (linked from
 # the footer and README) but kept out of the menu.
 defaults:

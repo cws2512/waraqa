@@ -17,12 +17,14 @@ Install Memoa, write your first note, and learn the parts of the window.
 ## Install on Windows
 
 1. Open the [latest release](https://github.com/cws2512/waraqa/releases/latest) page and download
-   `Waraqa_<version>_x64-setup.exe` (the installer keeps this file name so it updates the installed
-   app in place; what it installs is Memoa).
+   `Memoa-<version>-Windows.exe` (for example `Memoa-2.1.1-Windows.exe`). To check the download,
+   compare `Get-FileHash .\Memoa-<version>-Windows.exe -Algorithm SHA256` in PowerShell with the
+   release's `SHA256SUMS.txt`.
 2. Run the file. Windows may show **"Windows protected your PC"**, because the installer isn't
    signed with a paid certificate. Click **More info**, then **Run anyway**
    ([why](../code-signing.md)).
-3. Follow the installer. Memoa starts when it's done.
+3. Follow the installer (it shows the MIT license). Memoa starts when it's done. You don't need to
+   sign in: notes are saved on this PC first, and sync and the AI features are optional.
 
 There's no winget listing for Memoa yet: `winget install aaltatan.Waraqa` installs the original
 Waraqa app, not Memoa.

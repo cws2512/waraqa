@@ -1,5 +1,9 @@
 # Patch: Android APK build without the debug-key fallback
 
+> **Applied in Memoa 2.1.1:** `.github/workflows/android-apk.yml` now has this change (with the
+> default label `2.1.1` and a `workflow_call` trigger for `release.yml`). This page stays as the
+> record of why; there is nothing left to paste.
+
 Memoa 2.0.4, item 2 of instruction 20270102-001. **This PR doesn't change
 `.github/workflows/android-apk.yml`** (the GitHub App may not edit workflows, and workflow changes
 are the owner's to make). This page holds the exact change, ready to paste.

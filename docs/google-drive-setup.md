@@ -34,7 +34,8 @@ Takes about 15 minutes.
 3. **Data access** → **Add or remove scopes**. Tick (or paste into "Manually add scopes"):
    - `https://www.googleapis.com/auth/drive.appdata` (Waraqa's own hidden folder only)
    - `https://www.googleapis.com/auth/drive.file` (Memoa 2.0.4: only files and folders the app made
-     itself, for the **AI mirror folder** `Memoa_AI_Bridge`; never the rest of the Drive)
+     itself, for the optional **AI mirror folder** `Memoa_AI_Bridge` and its request sheet, both
+     off by default since Memoa 2.1.1; never the rest of the Drive)
    - `openid` and `.../auth/userinfo.email` (to show which account is signed in)
 
    **Update**, then **Save**. Google lists these as *non-sensitive*, so it doesn't need to review
@@ -49,9 +50,14 @@ Takes about 15 minutes.
    Waraqa says you were signed out and you sign in again.
 5. To end the weekly sign-in, the app has to be **published** (Audience → **Publish app**, status
    *In production*). Google only allows that once the **Branding** page has an **Application home
-   page** and an **Application privacy policy link**: two public web pages about the app. Waraqa
-   uses `https://aaltatan.github.io/waraqa/` and `https://aaltatan.github.io/waraqa/privacy.html`
-   ([privacy.md](privacy.md)), with `aaltatan.github.io` under **Authorised domains**. With only
+   page** and an **Application privacy policy link**: two public web pages about the app. The
+   original Waraqa uses `https://aaltatan.github.io/waraqa/` and
+   `https://aaltatan.github.io/waraqa/privacy.html`, with `aaltatan.github.io` under **Authorised
+   domains**. For Memoa, publish this repository's `docs/` folder with GitHub Pages (Settings →
+   Pages) and use `https://cws2512.github.io/waraqa/` and
+   `https://cws2512.github.io/waraqa/privacy.html` ([privacy.md](privacy.md)), with
+   `cws2512.github.io` under **Authorised domains** (changing the consent screen is the project
+   owner's step). With only
    non-sensitive scopes and no logo, publishing needs no Google review. Sign-ins made while the
    app was in *Testing* still expire after 7 days: sign out and in again once on each device.
 

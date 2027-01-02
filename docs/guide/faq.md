@@ -88,5 +88,8 @@ daily backups are in its `backups` folder. **Settings → Backup** shows the exa
 
 ## I found a bug or have an idea
 
-Please [open an issue on GitHub](https://github.com/aaltatan/waraqa/issues) and say what you did and
+Please [open an issue on GitHub](https://github.com/cws2512/waraqa/issues) and say what you did and
 what happened.
+Don't paste real notes, your Google account, sign-in tokens or keys into an issue: describe the
+problem with made-up example notes. A security problem goes privately through the repository's
+**Security** tab → **Report a vulnerability** instead ([SECURITY.md](https://github.com/cws2512/waraqa/blob/main/SECURITY.md)).

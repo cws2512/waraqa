@@ -4,7 +4,7 @@ Status: accepted (Memoa 2.0.4)
 
 ## Context
 The owner wants AI assistants to use the notes: one running on the Windows PC, and cloud assistants
-(such as Pickle) that can reach neither this PC's 127.0.0.1 nor the app's hidden `appDataFolder`.
+that can reach neither this PC's 127.0.0.1 nor the app's hidden `appDataFolder`.
 The rules for requests were already in `features/ai/protocol.ts` (Memoa 2.0). CLAUDE.md §12 asks
 before adding a dependency.
 
@@ -15,7 +15,9 @@ before adding a dependency.
   posts) can't use it. The manager window answers with `protocol.ts` and the usual note functions.
 - **Mirror (both platforms):** a one-way copy, `Memoa_AI_Bridge/notes.json` + `README.txt`, in the
   user's ordinary Drive, with the `drive.file` scope (only files the app made). On by default at the
-  owner's request, one checkbox to turn it off, completely apart from sync.
+  owner's request, one checkbox to turn it off, completely apart from sync. **Changed in Memoa
+  2.1.1** ([ADR 0030](0030-ai-off-by-default-and-approval.md)): off by default, turned on only after
+  a consent step, for the public release.
 
 ## Consequences
 - A new scope means signing in once more for the mirror; until then it says so and sync goes on.

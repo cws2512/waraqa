@@ -120,9 +120,11 @@ apps.
 
 ## Mirror notes to a Drive folder for an AI
 
-**Settings → Google Drive sync → Mirror my notes to a Google Drive folder** is on by default. Memoa
-keeps a read-only copy of your notes in an ordinary folder of your Drive, `Memoa_AI_Bridge`, so an AI
-assistant in the cloud that you let into your Drive (for example Pickle) can read them when you ask:
+**Settings → Google Drive sync → Mirror my notes to a Google Drive folder** is **off by default**
+(since Memoa 2.1.1). When you tick it, Memoa first says what it does, and it turns on only after you
+tap **Agree and turn on**. Then Memoa keeps a plain-text copy of your notes in an ordinary folder of
+your Drive, `Memoa_AI_Bridge`, so an AI tool in the cloud that you let into your Drive can read them
+when you ask:
 
 - `notes.json`: each note's title, text, color, group (with the folders above it), pinned, locked,
   archived and dates, and the list of groups. Notes in the trash, notes kept on one device only and
@@ -130,10 +132,16 @@ assistant in the cloud that you let into your Drive (for example Pickle) can rea
 - `README.txt`: what the folder is. Edits there aren't read back into Memoa and get overwritten.
 
 It's separate from sync, which keeps using Memoa's hidden folder: **untick the box and nothing more
-goes up**, and syncing carries on as before. Once it's off, **Remove the folder from Drive** moves the
-folder to Drive's trash. The setting is the same on all your devices.
+goes up**, and syncing carries on as before. Files already made aren't deleted by themselves: once
+it's off, **Remove the folder from Drive** moves the folder to Drive's trash (or delete it in Drive).
+The setting is the same on all your devices.
 
-- **First time after updating:** Google has to allow the folder once. If the setting says so, tap
+{: .note }
+**Updating from Memoa 2.0.4–2.1.0:** if you had turned the mirror on yourself, it stays on. If you
+never touched the setting, it was on only because that was the old default, and it's now off: tick
+it again (and agree) to keep using it.
+
+- **First time turning it on:** Google has to allow the folder once. If the setting says so, tap
   **Sign in again to allow** and allow access to "the specific Google Drive files you use with this
   app". That permission covers only files Memoa made, never the rest of your Drive.
 - **With end-to-end encryption on**, the mirror would put your notes in Drive as plain text. Memoa
@@ -142,14 +150,25 @@ folder to Drive's trash. The setting is the same on all your devices.
 
 ### Let an AI change notes: the request sheet (Memoa 2.1)
 
-The mirror folder also holds a Google Sheet, `Memoa_AI_Requests`. An assistant such as Pickle adds
-one row per change it wants (add a note, change one, add text below one, or move one to the trash);
-about a minute later Memoa applies it like your own edit and writes the outcome in the row.
+The mirror folder also holds a Google Sheet, `Memoa_AI_Requests`. An AI tool adds one row per change
+it wants (add a note, change one, add text below one, or move one to the trash). **By default
+nothing changes until you approve it.**
 
-- **Settings → Google Drive sync → AI edit request sheet** says whether *this* device applies the
-  rows: on for Windows, off for Android, so each request is applied once. Keep it on one device.
+- **Settings → Google Drive sync → AI edit request sheet** says whether *this* device reads the
+  rows. It's **off by default on Windows and Android** (since Memoa 2.1.1); ticking it shows what
+  you agree to, and it turns on after **Agree and turn on**. It needs the mirror to be on. Keep it
+  on one device only.
+- **Waiting for approval: N** lists each request that this device read: what it asks (for example
+  "Change a note"), the name the AI tool gave (not verified), the note, and what changes, before
+  and after. **Apply** makes the change like your own edit; **Reject** leaves the note as it is.
+  Either way the sheet's row says what happened. Requests nobody decides within 7 days expire. The
+  list stays after you close Memoa.
+- **Apply without approval** (off by default) applies new notes and text added below a note about a
+  minute after they're asked for. Moving a note to the trash and replacing a note's whole text
+  still wait for you.
 - Locked notes stay read-only, "delete" only moves a note to the trash, and an edit based on an old
-  version of a note is refused. Every change is in the note's history, like your own edits.
+  version of a note is refused, also when you approve it after the note changed. Every change is
+  in the note's history, like your own edits.
 - Once, in Memoa's Google Cloud project: **APIs & Services → Library → Google Sheets API → Enable**.
 - Don't change the sheet's first row: if it changes, Memoa stops applying requests until it's back.
 

@@ -36,25 +36,41 @@ Nothing here changes how existing installs, backups or sync work.
   [patches/android-apk-no-debug-fallback.md](patches/android-apk-no-debug-fallback.md).
 - `CHANGELOG.md` has a Memoa section on top; the original project's versions stay below it.
 
+## Done in Memoa 2.1.1
+
+- Version 2.1.1 in `package.json`, `tauri.conf.json`, `Cargo.toml` and `Cargo.lock`.
+- The docs website pages (`docs/_config.yml`, `docs/index.md`, `docs/privacy.md`) describe Memoa and
+  link this fork (`cws2512/waraqa` Releases and Issues; the site's own links assume GitHub Pages at
+  `https://cws2512.github.io/waraqa/`).
+- The `winget.yml` workflow (which submitted `aaltatan.Waraqa`) is removed.
+- The Android workflow signs release builds only (the patch below is applied).
+- `README.md` (Korean) and `README.en.md` (English), `SECURITY.md`, `THIRD_PARTY_NOTICES.txt`, and a
+  `v*` tag → draft Release workflow (`release.yml`).
+- The FAQ's bug-report link points at this fork's Issues.
+
 ## Still to do by hand
 
 1. **Rename the GitHub repository** (Settings → General → Repository name → `memoa`). GitHub redirects the old address, but update links anyway:
    - README links to `cws2512/waraqa/releases`.
    - Git remotes on each PC: `git remote set-url origin https://github.com/cws2512/memoa.git`.
-   - The AI_Agents_Hub notes that name `cws2512/waraqa`.
+   - Any notes of your own (outside this repository) that name `cws2512/waraqa`.
 2. **Repository secrets move with the rename**, but check they are still there: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEYSTORE_ALIAS`, `WARAQA_GOOGLE_*`. Their names can stay (the workflows use them).
 3. **Google Cloud OAuth consent screen:** the app name shown at sign-in and in Google account → Third-party apps is set there; change it to Memoa if wanted (no new verification is needed for a name change in most cases, but Google may review it). Don't change the client IDs.
-4. **The docs website** (`docs/_config.yml`, `docs/index.md`, `docs/privacy.md`) still describes and links the original Waraqa project (aaltatan). Rewrite those pages for Memoa before turning on GitHub Pages for the fork; the privacy policy URL must match what the OAuth consent screen lists.
-5. **winget:** `winget install aaltatan.Waraqa` installs the original app, not Memoa. The `winget.yml` workflow submits to `aaltatan.Waraqa`; a Memoa listing needs its own package id (for example `cws2512.Memoa`) and a `WINGET_TOKEN` secret, or turn the workflow off for the fork. Until then the user guide's winget lines point at the original.
+4. **The docs website:** the pages were rewritten for Memoa in 2.1.1. Still by hand: turn on GitHub
+   Pages for the fork (Settings → Pages → main branch, `/docs`), then put
+   `https://cws2512.github.io/waraqa/privacy.html` in the OAuth consent screen's privacy policy link
+   (the URL there must match the published page).
+5. **winget:** `winget install aaltatan.Waraqa` installs the original app, not Memoa. The workflow
+   that submitted to `aaltatan.Waraqa` was removed in 2.1.1; a Memoa listing would need its own
+   package id (for example `cws2512.Memoa`).
 6. **Code signing (SignPath)** is set up for the original project's slug (`windows-installer.yml`); Memoa needs its own application there, or ship unsigned as now.
-7. **Android release signing:** paste the workflow from
-   [patches/android-apk-no-debug-fallback.md](patches/android-apk-no-debug-fallback.md) on GitHub
-   (a build then fails when the keystore secrets are missing, instead of quietly using a debug key).
-   The app can't change workflow files itself.
+7. ~~**Android release signing**~~ (done in 2.1.1: the workflow from
+   [patches/android-apk-no-debug-fallback.md](patches/android-apk-no-debug-fallback.md) is applied).
+   Still check that the keystore secrets are set, or every Android build stops.
 8. **Screenshots:** take them with demo data and turn on the README table.
 9. ~~CHANGELOG.md Memoa section~~ (done in 2.0.4).
-10. **Bug reports:** the user guide's FAQ still sends bug reports to the original project's issues.
-    Turn on **Issues** for the fork (Settings → General → Features → Issues), then change the link in
-    `docs/guide/faq.md` to `https://github.com/cws2512/waraqa/issues`.
+10. **Bug reports and security reports:** the links now point at this fork (2.1.1). Turn on
+    **Issues** (Settings → General → Features → Issues) and **Private vulnerability reporting**
+    (Settings → Code security → Private vulnerability reporting → Enable), which `SECURITY.md` relies on.
 11. **Google Cloud, for the AI mirror folder (2.0.4):** add the `drive.file` scope to the OAuth
     consent screen's data access list (see [google-drive-setup.md](google-drive-setup.md)).
