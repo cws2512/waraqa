@@ -14,6 +14,7 @@ import { TemplatesSection } from "../notes/TemplatePicker";
 import { colorHex, FONT_SIZES, FONTS, PALETTE_NAMES, PALETTE_SET_NAMES } from "../notes/colors";
 import { SymbolShortcutsSection } from "./SymbolShortcutsSection";
 import { HotkeyPresetSection } from "./HotkeyPresetSection";
+import { LicensesSection } from "./LicensesSection";
 import { WrapSection } from "./WrapSection";
 import { ACCENT_NAMES, FORMAT_BAR, HOTKEY_ACTIONS, REMINDER_SOUNDS, saveDevice, savePrefs, useSettings, useT, type Prefs } from "./settings";
 
@@ -396,6 +397,8 @@ export function SettingsView() {
           ))}
         </section>
       )}
+
+      <LicensesSection />
 
       {version && (
         <p dir="ltr" className="text-center text-xs text-gray-400">
