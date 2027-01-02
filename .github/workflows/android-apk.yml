@@ -6,7 +6,15 @@ on:
       memoa_version:
         description: "Memoa version label for output filename"
         required: false
-        default: "2.0.2"
+        default: "2.1.1"
+        type: string
+  # release.yml builds the APK for a v* tag with this same workflow.
+  workflow_call:
+    inputs:
+      memoa_version:
+        description: "Memoa version label for output filename"
+        required: false
+        default: "2.1.1"
         type: string
 
 permissions:
@@ -50,33 +58,30 @@ jobs:
         with:
           workspaces: apps/client/src-tauri
 
-      - name: Configure signing keystore (release if secret set, else debug)
+      # Release signing only. Without the keystore secrets the build stops here: an APK signed with a
+      # throwaway debug key can't update the installed app (Android refuses another signature), and
+      # users who installed it would have to uninstall, losing notes kept on this device only.
+      - name: Configure signing keystore (release only, no debug fallback)
         id: sign
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
         run: |
-          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$HOME/waraqa-upload.jks"
-            ALIAS="${KEYSTORE_ALIAS:-upload}"
-            cat > apps/client/src-tauri/gen/android/keystore.properties <<EOF
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASS" ]; then
+            echo "::error::Release keystore secrets are missing (ANDROID_KEYSTORE_BASE64 and/or ANDROID_KEYSTORE_PASSWORD). Stopping instead of signing with a debug key."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$HOME/waraqa-upload.jks"
+          ALIAS="${KEYSTORE_ALIAS:-upload}"
+          cat > apps/client/src-tauri/gen/android/keystore.properties <<EOF
           password=$KEYSTORE_PASS
           keyAlias=$ALIAS
           storeFile=$HOME/waraqa-upload.jks
           EOF
-            echo "mode=release" >> "$GITHUB_OUTPUT"
-            echo "=== RELEASE KEYSTORE SHA-1 ==="
-            keytool -list -v -keystore "$HOME/waraqa-upload.jks" -alias "$ALIAS" -storepass "$KEYSTORE_PASS" | grep "SHA1:" || true
-          else
-            mkdir -p "$HOME/.android"
-            if [ ! -f "$HOME/.android/debug.keystore" ]; then
-              keytool -genkey -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-            fi
-            echo "mode=debug" >> "$GITHUB_OUTPUT"
-            echo "=== DEBUG KEYSTORE SHA-1 ==="
-            keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android | grep "SHA1:" || true
-          fi
+          echo "mode=release" >> "$GITHUB_OUTPUT"
+          echo "=== RELEASE KEYSTORE SHA-1 ==="
+          keytool -list -v -keystore "$HOME/waraqa-upload.jks" -alias "$ALIAS" -storepass "$KEYSTORE_PASS" | grep "SHA1:" || true
 
       - run: pnpm install --frozen-lockfile
         working-directory: apps/client
@@ -87,12 +92,7 @@ jobs:
           WARAQA_GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.WARAQA_GOOGLE_DESKTOP_CLIENT_ID }}
           WARAQA_GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.WARAQA_GOOGLE_DESKTOP_CLIENT_SECRET }}
           WARAQA_GOOGLE_ANDROID_CLIENT_ID: ${{ secrets.WARAQA_GOOGLE_ANDROID_CLIENT_ID }}
-        run: |
-          if [ "${{ steps.sign.outputs.mode }}" = "release" ]; then
-            pnpm tauri android build --apk --target aarch64
-          else
-            pnpm tauri android build --apk --target aarch64 --debug
-          fi
+        run: pnpm tauri android build --apk --target aarch64
 
       # Names the APK and the artifact after the Memoa version: the workflow_dispatch input
       # when given, otherwise the tag without its leading "v", otherwise the default.
@@ -100,7 +100,7 @@ jobs:
         id: name
         shell: bash
         env:
-          INPUT_VERSION: ${{ github.event.inputs.memoa_version }}
+          INPUT_VERSION: ${{ inputs.memoa_version }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
           SIGN_MODE: ${{ steps.sign.outputs.mode }}
@@ -110,11 +110,11 @@ jobs:
             VER="${REF_NAME#v}"
           fi
           if [ -z "$VER" ]; then
-            VER="2.0.2"
+            VER="2.1.1"
           fi
           VER="$(printf '%s' "$VER" | tr -cd 'A-Za-z0-9._-')"
           if [ -z "$VER" ]; then
-            VER="2.0.2"
+            VER="2.1.1"
           fi
           APK_DIR="apps/client/src-tauri/gen/android/app/build/outputs/apk"
           APK="$(find "$APK_DIR" -type f -name '*.apk' | grep -E "/(${SIGN_MODE:-release})/" | sort | head -n 1 || true)"
