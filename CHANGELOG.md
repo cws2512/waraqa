@@ -4,7 +4,57 @@ What changed in each version, newest first: Memoa (this fork, downloads on its
 [Releases page](https://github.com/cws2512/waraqa/releases)) on top, the original Waraqa's versions
 below ([their releases](https://github.com/aaltatan/waraqa/releases)).
 
-## Memoa 2.1.0 — unreleased
+## Memoa 2.1.1
+
+**The first public release of Memoa.** 2.1.0 was never published as a GitHub Release, so this is the
+first version with downloads on the [Releases page](https://github.com/cws2512/waraqa/releases):
+`Memoa-2.1.1-Windows.exe` and `Memoa-2.1.1-Android.apk`, with `SHA256SUMS.txt` to check them
+(PowerShell: `Get-FileHash .\Memoa-2.1.1-Windows.exe -Algorithm SHA256`), `LICENSE.txt` and
+`THIRD_PARTY_NOTICES.txt`. Windows may show a SmartScreen warning for this unsigned open-source
+app: **More info → Run anyway**.
+
+> ⚠️ **After updating, the AI mirror and the AI edit request sheet are off unless you had turned
+> them on yourself.** To keep using them, turn them on again in Settings → Google Drive sync and
+> agree to what they do. Edits from the request sheet now wait for your approval.
+
+### Changed
+
+- **AI mirror folder off by default** (it was on in 2.0.4–2.1.0). Ticking it opens a consent panel:
+  a plain-text copy (`notes.json`) of the notes in the ordinary Drive folder `Memoa_AI_Bridge` that
+  outside AI tools you allow can read; not encrypted even with end-to-end encryption on; turning it
+  off doesn't delete files already made. It turns on only after **Agree and turn on**. Saved
+  settings aren't rewritten: a device that had it on keeps it.
+- **AI edit request sheet off by default on Windows too**, with its own consent panel.
+- **Approval before writing:** a valid request no longer changes a note by itself. It waits under
+  **Waiting for approval** (at most 20 on a device, kept across restarts) with what it asks, the
+  name the AI tool gave (not verified), the note and a before → after preview; **Apply** makes the
+  change like your own edit (refused as `conflict` if the note changed since), **Reject** leaves the
+  note and writes `user_rejected` in the row. Requests nobody decides within 7 days expire
+  (`expired`). **Apply without approval** (off by default, with a warning) applies new notes and
+  added text automatically again; moving to the trash and replacing a note's whole text still wait.
+- Settings texts for the AI features name no particular assistant.
+
+### Added
+
+- **Settings → Open-source licenses**: the MIT license and the bundled fonts' licenses
+  (`THIRD_PARTY_NOTICES.txt`: JetBrains Mono under the SIL Open Font License 1.1, MesloLGM Nerd Font
+  under Apache 2.0 with the Bitstream Vera, Arev and Nerd Fonts notices). The Windows installer
+  shows the MIT license.
+- `SECURITY.md`: how to report a security problem privately (Security tab → Report a
+  vulnerability).
+- Release automation: a `v*` tag builds both apps and makes a **draft** Release with the files
+  above; a person publishes it.
+
+### Fixed and cleaned up
+
+- The Android build no longer falls back to a debug key when the signing secrets are missing: it
+  stops with an error, so every APK can update the installed app.
+- Removed the winget workflow, which would have submitted the original `aaltatan.Waraqa` package.
+- The privacy policy, README (now Korean `README.md` and English `README.en.md`), docs site links
+  and install steps describe Memoa, its real file names and the new AI defaults. Memoa isn't
+  affiliated with other notes products, including SMY Soft's S Memo.
+
+## Memoa 2.1.0
 
 **Turn on the Google Sheets API once** in Memoa's Google Cloud project (console → APIs & Services →
 Library → Google Sheets API → Enable) for the new request sheet. No new sign-in permission: it uses
@@ -12,8 +62,8 @@ the same `drive.file` access as the mirror folder.
 
 ### Added
 
-- **AI edit request sheet** (Settings → Google Drive sync, under the mirror): assistants such as
-  Pickle can now ask Memoa to *change* notes, not only read them. The mirror makes a Google Sheet,
+- **AI edit request sheet** (Settings → Google Drive sync, under the mirror): AI assistants can now
+  ask Memoa to *change* notes, not only read them. The mirror makes a Google Sheet,
   `Memoa_AI_Bridge/Memoa_AI_Requests`, with a `requests` tab (one row per request, columns
   `request_id` … `processed_by`) and a `guide` tab; `README.txt` names it and gives its id. About
   once a minute the device set to act on it (Windows on, Android off by default) checks each new
