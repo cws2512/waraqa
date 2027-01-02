@@ -1,7 +1,9 @@
 import type { NoteOps } from "./apply";
 import { handleAiRequest } from "./apply";
 import { mirrorGate } from "./mirror";
+import { expired, locate, needsApproval, room, type PendingDelta, type PendingRequest } from "./requestPending";
 import {
+  cellsOf,
   claimCells,
   planSheet,
   recordDone,
@@ -67,18 +69,38 @@ export type ProcessDeps = {
   by: string;
   /** Waits between the claim and reading it back. */
   sleep: (ms: number) => Promise<void>;
+  /**
+   * Memoa 2.1.1: the requests waiting on this device (device setting `aiPending`) and whether the
+   * user ticked "Apply without approval". Left out, nothing is applied without approval.
+   */
+  pending?: readonly PendingRequest[];
+  autoApply?: boolean;
 };
 
 export type ProcessResult =
-  { state: "header_mismatch" } | { state: "idle"; ledger: Ledger; applied: number; rejected: number; waiting: boolean };
+  | { state: "header_mismatch" }
+  | {
+      state: "idle";
+      ledger: Ledger;
+      applied: number;
+      rejected: number;
+      /** Requests that now wait for the user's Apply or Reject. */
+      pended: number;
+      waiting: boolean;
+      /** What changed in the waiting list (requestPending.ts mergePending). */
+      delta: PendingDelta;
+    };
 
 /** How long a claim stands before it is read back. */
 export const CLAIM_WAIT_MS = 2_000;
 
 /**
- * One round: read the sheet, refuse what the rules refuse, claim the rest, read the claims back, apply
- * what is still ours with the app's note functions (apply.ts → protocol.ts `planRequest`), and write
- * columns K–N. A header that isn't exactly the columns stops the round before anything is written.
+ * One round: read the sheet, refuse what the rules refuse, claim the rest and read the claims back.
+ * What is still ours waits for the user's approval (requestPending.ts), unless "Apply without
+ * approval" is on and it is a create or append: those are applied with the app's note functions
+ * (apply.ts → protocol.ts `planRequest`). Answers the user gave since the last round, and requests
+ * that expired, are written to their rows. Memoa writes only columns K–N. A header that isn't exactly
+ * the columns stops the round before anything is written.
  */
 export async function processOnce(d: ProcessDeps): Promise<ProcessResult> {
   const values = await d.api.read(d.sheetId);
@@ -89,9 +111,33 @@ export async function processOnce(d: ProcessDeps): Promise<ProcessResult> {
     return { state: "header_mismatch" };
   }
 
+  const pending = d.pending ?? [];
+
+  const autoApply = d.autoApply ?? false;
+
   const rejects = plan.decisions.filter((x) => x.kind === "reject");
 
-  const applies = plan.decisions.filter((x): x is Extract<Decision, { kind: "apply" }> => x.kind === "apply");
+  const allApplies = plan.decisions.filter((x): x is Extract<Decision, { kind: "apply" }> => x.kind === "apply");
+
+  // Requests that must wait only go as far as the waiting list has room; the rest stay unclaimed
+  // (status empty) for a later round.
+  let free = room(pending);
+
+  const applies = allApplies.filter((a) => {
+    const op = a.request.op as Parameters<typeof needsApproval>[0];
+
+    if (!needsApproval(op, autoApply)) {
+      return true;
+    }
+
+    if (free <= 0) {
+      return false;
+    }
+
+    free--;
+
+    return true;
+  });
 
   const answered: Decision[] = [];
 
@@ -104,6 +150,8 @@ export async function processOnce(d: ProcessDeps): Promise<ProcessResult> {
 
   let mine: typeof applies = [];
 
+  let again: readonly (readonly unknown[])[] = values;
+
   if (applies.length > 0) {
     const claim = claimCells(d.now(), d.by);
 
@@ -114,14 +162,37 @@ export async function processOnce(d: ProcessDeps): Promise<ProcessResult> {
 
     await d.sleep(CLAIM_WAIT_MS);
 
-    const again = await d.api.read(d.sheetId);
+    again = await d.api.read(d.sheetId);
 
     mine = applies.filter((a) => stillOurs(again[a.row - 1], claim));
   }
 
   let applied = 0;
 
+  const added: PendingRequest[] = [];
+
+  const agentOf = (row: number) => cellsOf(values[row - 1] ?? [])[1] ?? "";
+
   for (const a of mine) {
+    const op = a.request.op as Parameters<typeof needsApproval>[0];
+
+    if (needsApproval(op, autoApply)) {
+      // Claimed (K = claimed) and kept for the user; the note doesn't change until Apply.
+      added.push({
+        requestId: a.requestId,
+        row: a.row,
+        sheetId: d.sheetId,
+        agent: agentOf(a.row),
+        request: a.request,
+        at: d.now().getTime(),
+        by: d.by,
+      });
+
+      answered.push(a);
+
+      continue;
+    }
+
     let cells: MemoaCells;
 
     try {
@@ -142,13 +213,52 @@ export async function processOnce(d: ProcessDeps): Promise<ProcessResult> {
     answered.push(a);
   }
 
-  await d.api.write(d.sheetId, writes);
+  // The user's answers (and expiries) for requests of this sheet, written to the row that still
+  // carries this device's claim. A row that no longer does (edited or removed) gets nothing.
+  const expiries = expired(pending, d.now(), d.by);
+
+  const done: string[] = [];
+
+  let answersWritten = 0;
+
+  for (const p of pending) {
+    const answer = p.answer ?? expiries.get(p.requestId);
+
+    if (!answer) {
+      continue;
+    }
+
+    if (p.sheetId !== d.sheetId) {
+      // The sheet was made again since: nothing to write to.
+      done.push(p.requestId);
+
+      continue;
+    }
+
+    const at = locate(again, p);
+
+    if (at !== null) {
+      writes.push({ row: at, cells: answer });
+
+      answersWritten++;
+    }
+
+    done.push(p.requestId);
+  }
+
+  if (writes.length > 0) {
+    await d.api.write(d.sheetId, writes);
+  }
+
+  const resultsWritten = writes.length - answersWritten;
 
   return {
     state: "idle",
     ledger: answered.length > 0 ? recordDone(d.ledger, d.today, answered) : d.ledger,
     applied,
-    rejected: writes.length - applied,
+    rejected: Math.max(0, resultsWritten - applied),
+    pended: added.length,
     waiting: plan.decisions.length > 0,
+    delta: { added, done, expired: expiries },
   };
 }

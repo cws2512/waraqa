@@ -33,8 +33,12 @@ export const FIRST_MEMOA_COLUMN = "K";
 
 export const LAST_MEMOA_COLUMN = "N";
 
-/** Why a row is refused, besides the protocol's own errors. */
-export type SheetError = AiError | "duplicate" | "agent_not_allowed" | "too_large" | "limit";
+/**
+ * Why a row is refused, besides the protocol's own errors. `user_rejected`: the user tapped Reject;
+ * `expired`: nobody decided within 7 days (Memoa 2.1.1, requestPending.ts).
+ */
+export type SheetError =
+  AiError | "duplicate" | "agent_not_allowed" | "too_large" | "limit" | "user_rejected" | "expired";
 
 export type RowStatus = "claimed" | "done" | "rejected" | "error";
 
@@ -343,7 +347,7 @@ export const GUIDE_ROWS: [string, string][] = [
     "How",
     "Read Memoa_AI_Bridge/notes.json first. Append a row (don't overwrite). Write cells as plain text (valueInputOption RAW), so times stay as written.",
   ],
-  ["request_id (A)", "Unique, e.g. pickle-20270102-0001. A reused id is refused as 'duplicate'."],
+  ["request_id (A)", "Unique, e.g. agent-20270102-0001. A reused id is refused as 'duplicate'."],
   ["agent (B)", AGENTS.join(", ")],
   ["created_at (C)", "ISO time, e.g. 2027-01-02T01:40:00+09:00"],
   ["op (D)", "create | update | append | trash"],
@@ -362,11 +366,15 @@ export const GUIDE_ROWS: [string, string][] = [
     "Limits",
     `text up to ${SHEET_MAX_TEXT} characters, title up to 120; ${LIMITS.perRead} rows a read (about once a minute), ${LIMITS.perDay} a day; trash ${LIMITS.trashPerRead} a read, ${LIMITS.trashPerDay} a day.`,
   ],
-  ["status (K)", "Memoa's: claimed, done, rejected, error. Empty = waiting."],
+  [
+    "Approval",
+    "Memoa doesn't apply a valid row by itself: it claims the row (K = claimed) and the user applies or rejects it in Memoa. 'claimed' can last until the user decides (at most 7 days, then 'expired').",
+  ],
+  ["status (K)", "Memoa's: claimed (waiting for the user), done, rejected, error. Empty = not read yet."],
   ["result (L)", "done: note id and its new updatedAt. rejected: the reason."],
   [
     "Reasons",
-    "invalid, duplicate, agent_not_allowed, too_large, limit, not_found, locked, conflict, empty, unsupported (append to a body Memoa can't add to safely), disabled.",
+    "invalid, duplicate, agent_not_allowed, too_large, limit, not_found, locked, conflict, empty, unsupported (append to a body Memoa can't add to safely), disabled, user_rejected (the user tapped Reject), expired (nobody decided within 7 days).",
   ],
   ["Not visible", "Notes in the trash and notes kept on one device only don't exist here. Locked notes are read-only."],
 ];
